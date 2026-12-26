@@ -35,6 +35,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}.topbar.brand-grid{grid-template-columns:minmax(0,1fr) auto;align-items:center}.topbar .brand-col-v6{align-items:center}.brand-actions{gap:4px}.brand-actions .iconbtn{flex:none}@media(max-width:480px){.brand-logo-v6{width:min(170px,50vw)}.brand-sub-v6.frase{font-size:10px}}</style>
 <style>.compact-expand{padding:0;gap:0;overflow:hidden}.compact-expand>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:15px 16px;font-weight:750}.compact-expand>summary::-webkit-details-marker{display:none}.compact-expand>summary span{display:flex;align-items:center;gap:9px}.compact-expand>summary span i{color:var(--brand)}.compact-expand .expand-chevron{font-size:13px;color:var(--muted);transition:transform .18s ease}.compact-expand[open] .expand-chevron{transform:rotate(180deg)}.compact-expand .expand-body{display:grid;gap:12px;padding:0 16px 16px}</style>
+<style>
+.produto-editor{gap:18px!important}.produto-editor-intro{margin:-8px 0 0;max-width:760px}.produto-editor-layout{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:start}.produto-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.produto-field{display:grid;gap:6px;min-width:0}.produto-field>label,.produto-section-title{font-size:13px;font-weight:750;color:var(--ink)}.produto-field .hint{font-size:11px;line-height:1.4;color:var(--muted)}.produto-editor .field{min-width:0}.produto-editor textarea.field{min-height:132px!important;height:132px!important;resize:vertical}.produto-span-all{grid-column:1/-1}.produto-subsection{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--line)}.produto-editor .photo-box{width:100%;min-height:108px}.produto-check{display:flex;align-items:center;gap:9px;min-height:44px;font-size:13px;font-weight:650}.produto-check input{width:18px;height:18px;accent-color:var(--brand)}.produto-editor-actions{display:flex;gap:10px;align-items:center}.produto-stock-wrap[hidden],.produto-unit-custom[hidden]{display:none!important}
+@media(max-width:680px){.produto-editor-layout{grid-template-columns:1fr;gap:12px}.produto-editor-layout>.produto-photo{width:100%!important}.produto-editor-layout .photo-box{min-height:78px}.produto-editor-fields{grid-template-columns:1fr;gap:13px}.produto-span-all{grid-column:auto}.produto-editor textarea.field{min-height:145px!important;height:145px!important}.produto-editor-actions{display:grid;grid-template-columns:1fr}.produto-editor-actions .btn{width:100%}}
+</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -123,32 +127,35 @@
 
       <!-- CATALOGO -->
       <section id="tab-catalogo" class="stack hidden">
-        <div class="card stack">
+        <div class="card stack produto-editor">
           <h2 class="h2" id="titulo-item">Novo item</h2>
-          <div class="row" style="align-items:flex-start">
-            <div style="width:96px;flex:none">
+          <p class="small muted produto-editor-intro">Preencha uma ficha por item vendido. Se mudar o tamanho, sabor ou apresentação, cadastre outro item para manter preço, código e estoque separados.</p>
+          <div class="produto-editor-layout">
+            <div class="produto-photo">
               <input type="file" id="foto-input" accept="image/*" class="hidden" onchange="escolherFoto(event)">
               <button class="photo-box" id="photo" onclick="document.getElementById('foto-input').click()" aria-label="Enviar foto">
-                <i class="fa-solid fa-camera"></i><span>Toque para enviar</span>
+                <i class="fa-solid fa-camera"></i><span>Adicionar foto</span>
               </button>
             </div>
-            <div class="grow stack" style="margin-top:0">
-              <input id="p-nome" class="field" placeholder="Nome (ex: Cafe 500g)" enterkeyhint="next">
-              <div class="row">
-                <input id="p-preco" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Preco (R$)" enterkeyhint="next">
-                <select id="p-unidade" class="field" aria-label="Unidade de medida"></select>
-                <input id="p-unidade-outra" class="field" maxlength="12" placeholder="Informe a unidade" style="display:none">
-                <input id="p-sku" class="field" maxlength="60" placeholder="SKU / código do produto (opcional)" enterkeyhint="done">
-              <textarea id="p-desc" class="field" rows="2" maxlength="300" placeholder="Descrição do produto (opcional)" enterkeyhint="done"></textarea>
-              <label class="small"><input type="checkbox" id="p-controla-estoque"> Controlar estoque</label>
-              <input id="p-estoque" class="field" type="number" min="0" step="1" placeholder="Unidades em estoque">
-              <input id="p-variacoes" class="field" maxlength="500" placeholder="Variações (separe por vírgula; ex: P, M, G)">
-              <input id="p-adicionais" class="field" maxlength="500" placeholder="Adicionais (separe por vírgula; ex: queijo, bacon)">
+            <div class="produto-editor-fields">
+              <div class="produto-field produto-span-all"><label for="p-nome">Nome do item <span class="muted">*</span></label><input id="p-nome" class="field" maxlength="120" placeholder="Ex.: Camiseta Trem de Tudo preta — tamanho M" autocomplete="off"></div>
+              <div class="produto-field produto-span-all"><label for="p-desc">Descrição</label><textarea id="p-desc" class="field" rows="5" maxlength="300" placeholder="Descreva o que o cliente recebe: material, sabor, conteúdo, medidas ou detalhes importantes."></textarea><span class="hint">Uma descrição clara ajuda o cliente a escolher o item certo. Até 300 caracteres.</span></div>
+              <div class="produto-field"><label for="p-preco">Preço de venda (R$) <span class="muted">*</span></label><input id="p-preco" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>
+              <div class="produto-field"><label for="p-unidade">Unidade de venda</label><select id="p-unidade" class="field" aria-label="Unidade de medida"></select><input id="p-unidade-outra" class="field produto-unit-custom" maxlength="12" placeholder="Informe a unidade" hidden></div>
+              <div class="produto-field produto-span-all"><label for="p-sku">SKU / código interno <span class="muted">(opcional)</span></label><input id="p-sku" class="field" maxlength="60" placeholder="Ex.: CAM-PT-M-001"><span class="hint">Use um código único para localizar este tamanho e apresentação no estoque.</span></div>
+              <div class="produto-subsection produto-span-all">
+                <div class="produto-section-title">Estoque</div>
+                <label class="produto-check"><input type="checkbox" id="p-controla-estoque" onchange="alternarEstoqueProduto(false)"> Controlar quantidade disponível</label>
+                <div class="produto-field produto-stock-wrap" id="p-estoque-wrap" hidden><label for="p-estoque">Quantidade em estoque</label><input id="p-estoque" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="Ex.: 12"></div>
+              </div>
+              <div class="produto-subsection produto-span-all">
+                <div class="produto-section-title">Adicionais <span class="muted" style="font-weight:500">(opcional)</span></div>
+                <div class="produto-field"><label for="p-adicionais">Opções que o cliente pode acrescentar</label><input id="p-adicionais" class="field" maxlength="500" placeholder="Ex.: queijo, bacon"><span class="hint">Separe por vírgula. Use para complementos, não para tamanhos ou versões do item.</span></div>
               </div>
             </div>
           </div>
           <p class="small muted" id="foto-info"></p>
-          <div class="row">
+          <div class="produto-editor-actions">
             <button class="btn btn-ghost btn-sm hidden" id="btn-cancelar-item" onclick="limparFormItem()">Cancelar edicao</button>
             <button class="btn btn-primary btn-block grow" id="btn-salvar-item" onclick="salvarProduto()">Salvar no catalogo</button>
           </div>
@@ -870,8 +877,9 @@ function htmlUnidades(id, valor) {
   return '<select class="field" id="' + id + '">' + UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === atual ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra"' + (!presente ? ' selected' : '') + '>Outra unidade…</option></select>' +
     '<input class="field" id="' + id + '-outra" maxlength="12" placeholder="Informe a unidade" style="margin-top:6px;' + (presente ? 'display:none' : '') + '" value="' + (!presente ? esc(atual) : '') + '">';
 }
-function lerUnidade(id) { var s = $(id); return s && s.value === 'outra' ? (($((id + '-outra')) || {}).value || '').trim() : (s ? s.value : 'un'); }
-function ligarUnidade(id) { var s = $(id), x = $(id + '-outra'); if (s && x && !s.dataset.ligada) { s.dataset.ligada = '1'; s.onchange = function () { x.style.display = s.value === 'outra' ? '' : 'none'; }; } }
+function lerUnidade(id) { var s = $(id); return s && s.value === 'outra' ? (($(id + '-outra') || {}).value || '').trim() : (s ? s.value : 'un'); }
+function ligarUnidade(id) { var s = $(id), x = $(id + '-outra'); if (s && x) { var muda=function(){x.hidden=s.value!=='outra';x.style.display=s.value==='outra'?'':'none';}; if(!s.dataset.ligada){s.dataset.ligada='1';s.addEventListener('change',muda);} muda(); } }
+function alternarEstoqueProduto(edicao) { var ck=$(edicao?'ep-controla':'p-controla-estoque'),wrap=$(edicao?'ep-estoque-wrap':'p-estoque-wrap');if(wrap)wrap.hidden=!(ck&&ck.checked); }
 function iniciarUnidadeNova() { var s = $('p-unidade'); if (s && !s.options.length) s.innerHTML = UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra">Outra unidade…</option>'; }
 async function carregarProdutos() {
   if (modoVitrine) { pintarProdutos(); return; }
@@ -893,13 +901,14 @@ function pintarProdutos() {
     var ativo = (it.ativo === undefined || !!it.ativo);
     if (editandoProduto === it.id) {
       return '<div class="linha-prod" style="display:block">' +
-        '<input class="field" id="ep-nome" value="' + esc(it.nome) + '" placeholder="Nome" enterkeyhint="next">' +
-        '<div class="row" style="margin-top:8px">' +
-          '<input class="field" id="ep-preco" type="number" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '" placeholder="Preco" enterkeyhint="next">' +
-          htmlUnidades('ep-unidade', it.unidade || 'un') +
-          '<input class="field" id="ep-sku" maxlength="60" value="' + esc(it.sku || '') + '" placeholder="SKU / código do produto (opcional)" enterkeyhint="done">' +
-        '<textarea class="field" id="ep-desc" rows="2" maxlength="300" placeholder="Descrição (opcional)" enterkeyhint="done">' + esc(it.descricao || '') + '</textarea>' +
-        '<label class="small"><input type="checkbox" id="ep-controla" ' + (it.controla_estoque?'checked':'') + '> Controlar estoque</label><input class="field" id="ep-estoque" type="number" min="0" value="' + (it.estoque||0) + '" placeholder="Estoque"><input class="field" id="ep-variacoes" value="' + esc((function(){try{return JSON.parse(it.variacoes_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Variações separadas por vírgula"><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Adicionais separados por vírgula">' +
+        '<div class="produto-editor-fields">' +
+        '<div class="produto-field produto-span-all"><label for="ep-nome">Nome do item</label><input class="field" id="ep-nome" maxlength="120" value="' + esc(it.nome) + '" placeholder="Nome do item"></div>' +
+        '<div class="produto-field produto-span-all"><label for="ep-desc">Descrição</label><textarea class="field" id="ep-desc" rows="5" maxlength="300" placeholder="O que o cliente precisa saber sobre este item?">' + esc(it.descricao || '') + '</textarea></div>' +
+        '<div class="produto-field"><label for="ep-preco">Preço de venda (R$)</label><input class="field" id="ep-preco" type="number" min="0" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '"></div>' +
+        '<div class="produto-field"><label for="ep-unidade">Unidade de venda</label>' + htmlUnidades('ep-unidade', it.unidade || 'un') + '</div>' +
+        '<div class="produto-field produto-span-all"><label for="ep-sku">SKU / código interno <span class="muted">(opcional)</span></label><input class="field" id="ep-sku" maxlength="60" value="' + esc(it.sku || '') + '" placeholder="Ex.: CAM-PT-M-001"></div>' +
+        '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Estoque</div><label class="produto-check"><input type="checkbox" id="ep-controla" onchange="alternarEstoqueProduto(true)" ' + (it.controla_estoque?'checked':'') + '> Controlar quantidade disponível</label><div class="produto-field produto-stock-wrap" id="ep-estoque-wrap" ' + (it.controla_estoque?'':'hidden') + '><label for="ep-estoque">Quantidade em estoque</label><input class="field" id="ep-estoque" type="number" min="0" step="1" inputmode="numeric" value="' + (it.estoque||0) + '"></div></div>' +
+        '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Adicionais <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-field"><label for="ep-adicionais">Opções que o cliente pode acrescentar</label><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Ex.: queijo, bacon"><span class="hint">Separe por vírgula. Cadastre tamanho ou apresentação como outro item.</span></div></div>' +
         '</div>' +
         '<div class="acoes">' +
           '<button class="btn btn-ghost btn-sm" onclick="limparFormItem()">Cancelar</button>' +
@@ -922,7 +931,7 @@ function pintarProdutos() {
   }).join('');
 }
 
-function editarProduto(id) { editandoProduto = id; pintarProdutos(); ligarUnidade('ep-unidade'); }
+function editarProduto(id) { editandoProduto = id; pintarProdutos(); ligarUnidade('ep-unidade'); alternarEstoqueProduto(true); }
 function limparFormItem() {
   editandoProduto = null;
   if ($('p-nome')) $('p-nome').value = '';
@@ -932,8 +941,9 @@ function limparFormItem() {
   if ($('p-desc')) $('p-desc').value = '';
   if ($('p-controla-estoque')) $('p-controla-estoque').checked = false;
   if ($('p-estoque')) $('p-estoque').value = '';
-  if ($('p-variacoes')) $('p-variacoes').value = '';
+  if ($('p-estoque-wrap')) $('p-estoque-wrap').hidden = true;
   if ($('p-adicionais')) $('p-adicionais').value = '';
+  ligarUnidade('p-unidade');
   fotoPronta = null;
   var caixa = $('photo');
   if (caixa) { caixa.classList.remove('has-photo'); caixa.innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>'; }
@@ -945,19 +955,22 @@ function limparFormItem() {
 }
 
 async function salvarEdicaoProduto(id) {
+  var produtoAtual = PRODUTOS.find(function (x) { return x.id === id; }) || {}, variacoesAtuais=[];
+  try { variacoesAtuais=JSON.parse(produtoAtual.variacoes_json||'[]'); } catch (_) {}
   var nome = $('ep-nome').value.trim();
   var preco = tremCent($('ep-preco').value);
   ligarUnidade('ep-unidade');
   var unidade = lerUnidade('ep-unidade'), sku = $('ep-sku').value.trim();
   if (!nome) return toast('Informe o nome do item.');
-  if (isNaN(preco)) return toast('Informe o preco.');
+  if (!$('ep-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
+  if (!unidade) return toast('Informe a unidade de venda.');
   if (modoVitrine) {
     var it = PRODUTOS.find(function (x) { return x.id === id; });
     if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.sku = sku; it.descricao = (($('ep-desc') || {}).value || '').trim(); }
     editandoProduto = null; pintarProdutos(); return toast('Item atualizado (vitrine).');
   }
   try {
-    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, sku:sku, descricao: (($('ep-desc') || {}).value || '').trim(), controla_estoque:$('ep-controla').checked, estoque:+$('ep-estoque').value||0, variacoes:$('ep-variacoes').value, adicionais:$('ep-adicionais').value } });
+    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, sku:sku, descricao: (($('ep-desc') || {}).value || '').trim(), controla_estoque:$('ep-controla').checked, estoque:+$('ep-estoque').value||0, variacoes:variacoesAtuais, adicionais:$('ep-adicionais').value } });
     editandoProduto = null;
     await carregarProdutos();
     toast('Item atualizado.');
@@ -1017,7 +1030,7 @@ async function salvarProduto() {
   var preco = tremCent($('p-preco').value);
   var unidade = lerUnidade('p-unidade'), sku = $('p-sku').value.trim();
   if (!nome) return toast('Informe o nome do item.');
-  if (isNaN(preco)) return toast('Informe o preco.');
+  if (!$('p-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
   if (!unidade) return toast('Informe a unidade de medida.');
 
   var foto = null;
@@ -1035,7 +1048,7 @@ async function salvarProduto() {
     PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:$('p-variacoes').value, adicionais:$('p-adicionais').value } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, adicionais:$('p-adicionais').value } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }
