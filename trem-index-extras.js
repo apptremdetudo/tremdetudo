@@ -5,6 +5,8 @@
    - Substitui o trem-index-extras.js antigo. Incluir no index.html antes de </body>. */
 (function () {
   'use strict';
+  if (window.__ttSinoIndex) return;
+  window.__ttSinoIndex = true;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function midia(f) { if (!f) return ''; if (/^(https?:|data:|blob:)/i.test(f)) return f; var base = (typeof API_URL !== 'undefined' ? API_URL : (window.API_URL || '')); return base + (f.charAt(0) === '/' ? '' : '/') + f; }
@@ -159,7 +161,12 @@
         var unseen=lista.filter(function(n){return Number(n.id)>ultimo&&toastVistos.indexOf(Number(n.id))<0;});
         unseen.forEach(function(n){toastVistos.push(Number(n.id));});
         try{localStorage.setItem(kToast,JSON.stringify(toastVistos.slice(-100)));}catch(_){}
-        if(unseen.length)toast('Nova mensagem: ' + (unseen[unseen.length-1].titulo || 'Aviso'));
+        if(unseen.length){
+          toast('Nova mensagem: ' + (nova.titulo || 'Aviso'));
+          var chavePop = (nova._aviso ? '' : 'n') + nova.id;
+          mostrar({ id: nova._aviso ? nova.id : chavePop, titulo: nova.titulo, texto: nova.texto, imagem: nova.imagem });
+          if (!nova._aviso) marcarVisto(chavePop);
+        }
       } else if (!ultimo && maior) {
         // Initialize baseline on first load: do not toast old notifications again.
         try { localStorage.setItem(chave, String(maior)); } catch (_) {}
@@ -223,6 +230,9 @@
     window.addEventListener('focus', conferir);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) conferir(); });
     window.addEventListener('tt:login', function () { setTimeout(conferir, 800); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.tipo === 'trem-push') setTimeout(conferir, 800);
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true }); else iniciar();
 })();

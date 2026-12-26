@@ -184,11 +184,21 @@
 
   /* ===== INÍCIO: Apito de maria-fumaça (arquivo apito-trem.wav) ===== */
   var audioApito = null;
+  /* o navegador só deixa tocar depois do primeiro toque na tela: libera o áudio nesse toque */
+  document.addEventListener('pointerdown', function () {
+    try {
+      audioApito = audioApito || new Audio('apito-trem.wav');
+      audioApito.muted = true;
+      var t = audioApito.play();
+      if (t && t.then) t.then(function () { audioApito.pause(); audioApito.currentTime = 0; audioApito.muted = false; })
+        .catch(function () { audioApito.muted = false; });
+    } catch (_) {}
+  }, { once: true });
   function apitoTrem() {
     try {
       /* para usar outra gravação, basta trocar o arquivo apito-trem.wav */
       audioApito = audioApito || new Audio('apito-trem.wav');
-      audioApito.currentTime = 0; audioApito.volume = 0.8;
+      audioApito.muted = false; audioApito.currentTime = 0; audioApito.volume = 0.8;
       var tocando = audioApito.play(); if (tocando && tocando.catch) tocando.catch(function () {});
       if (navigator.vibrate) navigator.vibrate([140, 90, 260]);
     } catch (_) {}

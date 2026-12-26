@@ -41,6 +41,31 @@
   }
   function nova(n) { return n.nova || lidas().indexOf(n.id) < 0; }
   function pintarPonto() { ponto.classList.toggle('hidden', !itens.some(nova)); }
+  function popup(n) {
+    if (document.getElementById('tt-sino-pop')) return;
+    var p = document.createElement('div'); p.id = 'tt-sino-pop';
+    p.setAttribute('role', 'dialog');
+    p.style.cssText = 'position:fixed;inset:0;z-index:29000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:18px';
+    p.innerHTML = '<div style="width:100%;max-width:420px;max-height:90vh;overflow:auto;border-radius:20px;padding:18px;background:var(--bg,#fff);color:var(--ink,#111)">' +
+      (n.imagem ? '<img src="' + esc(midia(n.imagem)) + '" alt="" style="width:100%;max-height:46vh;object-fit:contain">' : '') +
+      '<h2>' + esc(n.titulo) + '</h2><p style="margin:8px 0 14px">' + esc(n.texto) + '</p>' +
+      '<button type="button" class="btn btn-primary btn-block">' + (n.conversa ? 'Abrir conversa' : 'Entendi') + '</button></div>';
+    p.onclick = function (ev) {
+      ev.stopPropagation();
+      var botao = ev.target.tagName === 'BUTTON';
+      if (!botao && ev.target !== p) return;
+      p.remove();
+      if (!n.conversa) { marcar([n.id]); pintarPonto(); return; }
+      if (botao) abrirConversa();
+    };
+    document.body.appendChild(p);
+  }
+  function abrirConversa() {
+    fechar();
+    if (papel === 'loja' && window.lxMensagens) window.lxMensagens();
+    else if (window.trocarTab) window.trocarTab('msg');
+    setTimeout(conferir, 2000);
+  }
   function conferir() {
     if (!logado()) { itens = []; conhecidos = null; pintarPonto(); return Promise.resolve(); }
     return buscar().then(function (lista) {
@@ -49,7 +74,7 @@
       conhecidos = (conhecidos || []).concat(lista.map(function (n) { return n.id; }));
       if (novos.length) {
         if (window.TremPush) window.TremPush.apitoTrem();
-        if (window.toast) toast('Nova mensagem: ' + novos[0].titulo);
+        popup(novos[0]);
       }
       pintarPonto();
       if (aberto) desenhar();
@@ -82,18 +107,12 @@
         (n.imagem ? '<img src="' + esc(midia(n.imagem)) + '" alt="">' : '') + '</div>';
     }).join('') : '<div class="m">Você não tem mensagens recentes.</div>') +
       (papel === 'entregador' ? '' : '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px">Abrir conversas</button>');
-    function conversar() {
-      fechar();
-      if (papel === 'loja' && window.lxMensagens) window.lxMensagens();
-      else if (window.trocarTab) window.trocarTab('msg');
-      setTimeout(conferir, 2000);
-    }
-    var b = c.querySelector('button'); if (b) b.onclick = conversar;
+    var b = c.querySelector('button'); if (b) b.onclick = abrirConversa;
     Array.prototype.forEach.call(c.querySelectorAll('.m[data-id]'), function (el) {
       el.onclick = function (ev) {
         ev.stopPropagation();
         var id = el.getAttribute('data-id'), item = itens.filter(function (n) { return n.id === id; })[0];
-        if (item && item.conversa) return conversar();
+        if (item && item.conversa) return abrirConversa();
         abertoId = abertoId === id ? null : id;
         marcar([id]); desenhar(); pintarPonto();
       };
