@@ -250,6 +250,8 @@
       <section id="tab-ganhos" class="stack hidden">
         <h2 class="h2">Meus ganhos</h2>
         <div class="card stack" id="card-ganhos"></div>
+        <h3 class="h2">Comprovantes de pagamento</h3>
+        <div class="stack" id="lista-comprovantes"></div>
       </section>
 
       <section id="tab-perfil" class="stack hidden">
@@ -318,7 +320,7 @@
   }
 
   /* ---------- estado ---------- */
-  var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null;
+  var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null, REPASSES = [];
   var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null;
 
   var VITRINE = {
@@ -1043,22 +1045,44 @@
 
   /* ---------- ganhos ---------- */
   async function carregarGanhos() {
-    if (modoVitrine) { pintarGanhos(); return; }
+    if (modoVitrine) { pintarGanhos(); pintarComprovantes(); return; }
     try {
-      var d = await tremIr('/api/entregador/ganhos');
+      var res = await Promise.all([tremIr('/api/entregador/ganhos'),tremIr('/api/entregador/repasses')]), d=res[0];
       GANHOS = {
         hoje_centavos: (d.hoje && Number(d.hoje.centavos)) || 0,
         semana_centavos: (d.semana && Number(d.semana.centavos)) || 0,
         corridas: (d.semana && Number(d.semana.entregas)) || 0
       };
+      REPASSES = res[1].repasses || [];
     } catch (e) {
       GANHOS = null;
       document.getElementById('card-ganhos').innerHTML = '<p class="small muted">' + (typeof esc==='function'?esc(e.message):e.message) + '</p>';
       return;
     }
     pintarGanhos();
+    pintarComprovantes();
     pintarKpis();
   }
+
+  function pintarComprovantes() {
+    var el=document.getElementById('lista-comprovantes'); if(!el)return;
+    if(!REPASSES.length){el.innerHTML='<p class="small muted">Nenhum comprovante aguardando confirmação.</p>';return;}
+    var grupos={}; REPASSES.forEach(function(r){var k=r.repasse_comprovante;if(!grupos[k])grupos[k]={ids:[],loja:r.loja_nome,total:0,data:r.repasse_em};grupos[k].ids.push(r.pedido_id);grupos[k].total+=Number(r.taxa_entregador_centavos)||0;});
+    el.innerHTML=Object.keys(grupos).map(function(k){var g=grupos[k],ids=g.ids.join(',');return '<article class="card stack"><div class="row between"><b>'+ (typeof esc==='function'?esc(g.loja):g.loja) +'</b><b>'+(typeof brl==='function'?brl(g.total/100):'R$ '+(g.total/100).toFixed(2))+'</b></div><div class="xs muted">'+g.ids.length+' corrida(s) · enviado em '+(typeof esc==='function'?esc(String(g.data||'').slice(0,10)):String(g.data||'').slice(0,10))+' · disponível por 30 dias</div><button class="btn btn-soft btn-block btn-sm" onclick="verComprovanteRepasse('+g.ids[0]+',\''+ids+'\')"><i class="fa-solid fa-eye"></i> Visualizar comprovante</button></article>';}).join('');
+  }
+
+  async function verComprovanteRepasse(id, idsTxt) {
+    try {
+      var r=await fetch(api.URL()+'/api/entregador/repasses/comprovante?pedido_id='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+api.tokenAtual()},cache:'no-store'});
+      if(!r.ok){var er={};try{er=await r.json()}catch(_){}throw new Error(er.erro||'Não foi possível abrir o comprovante.');}
+      var url=URL.createObjectURL(await r.blob()), ov=document.getElementById('repasse-comprovante-ov');
+      if(!ov){ov=document.createElement('div');ov.id='repasse-comprovante-ov';ov.className='overlay central top';ov.style.cssText='z-index:14000;display:flex';document.body.appendChild(ov);}
+      ov.innerHTML='<div class="modal-caixa"><div class="sheet-head"><b class="h2">Comprovante de pagamento</b><button class="iconbtn" onclick="fecharComprovanteRepasse()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><img src="'+url+'" alt="Comprovante enviado pela loja" draggable="false" oncontextmenu="return false" style="display:block;max-width:100%;max-height:58dvh;object-fit:contain;margin:auto;user-select:none;-webkit-touch-callout:none;pointer-events:none"><p class="small muted center">Confira o comprovante. Ao confirmar, o repasse será marcado como recebido.</p><button class="btn btn-primary btn-block" onclick="confirmarComprovanteRepasse(\''+idsTxt+'\')">Confirmar que recebi</button><button class="btn btn-ghost btn-block" onclick="fecharComprovanteRepasse()">Fechar</button></div></div>';
+      ov.dataset.blob=url;
+    } catch(e){if(typeof toast==='function')toast(e.message||'Não foi possível abrir o comprovante.');}
+  }
+  function fecharComprovanteRepasse(){var ov=document.getElementById('repasse-comprovante-ov');if(!ov)return;if(ov.dataset.blob)URL.revokeObjectURL(ov.dataset.blob);ov.remove();}
+  async function confirmarComprovanteRepasse(idsTxt){var ids=String(idsTxt).split(',').map(Number).filter(Boolean);try{var r=await tremIr('/api/entregador/repasses/confirmar',{method:'POST',body:{pedido_ids:ids}});fecharComprovanteRepasse();await carregarGanhos();if(typeof toast==='function')toast('Pagamento confirmado.');}catch(e){if(typeof toast==='function')toast(e.message||'Não foi possível confirmar.');}}
 
   function pintarGanhos() {
     if (!GANHOS) return;
@@ -1090,6 +1114,9 @@
   window.abrirEntrega = abrirEntrega;
   window.fecharEntrega = fecharEntrega;
   window.confirmarEntrega = confirmarEntrega;
+  window.verComprovanteRepasse = verComprovanteRepasse;
+  window.fecharComprovanteRepasse = fecharComprovanteRepasse;
+  window.confirmarComprovanteRepasse = confirmarComprovanteRepasse;
 
 })();
 </script>

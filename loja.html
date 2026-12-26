@@ -136,7 +136,9 @@
               <input id="p-nome" class="field" placeholder="Nome (ex: Cafe 500g)" enterkeyhint="next">
               <div class="row">
                 <input id="p-preco" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Preco (R$)" enterkeyhint="next">
-                <input id="p-unidade" class="field" placeholder="Unidade (un, kg)" enterkeyhint="done">
+                <select id="p-unidade" class="field" aria-label="Unidade de medida"></select>
+                <input id="p-unidade-outra" class="field" maxlength="12" placeholder="Informe a unidade" style="display:none">
+                <input id="p-sku" class="field" maxlength="60" placeholder="SKU / código do produto (opcional)" enterkeyhint="done">
               <textarea id="p-desc" class="field" rows="2" maxlength="300" placeholder="Descrição do produto (opcional)" enterkeyhint="done"></textarea>
               <label class="small"><input type="checkbox" id="p-controla-estoque"> Controlar estoque</label>
               <input id="p-estoque" class="field" type="number" min="0" step="1" placeholder="Unidades em estoque">
@@ -166,10 +168,12 @@
         <div class="card stack hidden" id="card-servico">
           <h2 class="h2" id="titulo-servico">Novo servico</h2>
           <input id="s-nome" class="field" placeholder="Servico (ex: Corte + barba)" enterkeyhint="next">
+          <input id="s-sku" class="field" maxlength="60" placeholder="Código / SKU do serviço (opcional)">
           <div class="row">
             <input id="s-preco" class="field" type="number" step="0.01" inputmode="decimal" placeholder="Preco (R$)" enterkeyhint="next">
             <input id="s-duracao" class="field" type="number" inputmode="numeric" placeholder="Duracao (min)" enterkeyhint="done">
           </div>
+          <label class="small">Unidade de cobrança<select id="s-unidade-cobranca" class="field"><option value="atendimento">Por atendimento</option><option value="sessao">Por sessão</option><option value="hora">Por hora</option><option value="diaria">Por diária</option><option value="visita">Por visita</option><option value="aula">Por aula</option><option value="procedimento">Por procedimento</option><option value="pessoa">Por pessoa</option><option value="pacote">Por pacote</option></select></label>
           <div class="row">
             <button class="btn btn-ghost btn-sm hidden" id="btn-cancelar-servico" onclick="limparFormServico()">Cancelar edicao</button>
             <button class="btn btn-primary btn-block grow" id="btn-salvar-servico" onclick="salvarServico()">Salvar servico</button>
@@ -201,8 +205,9 @@
 
       <section id="tab-repasses" class="stack hidden">
         <h2 class="h2">Repasses aos entregadores</h2>
-        <p class="small muted">Taxa de entrega das corridas concluidas. Pague o entregador por Pix e marque como pago.</p>
+        <p class="small muted">Pague o entregador, anexe uma imagem do comprovante e aguarde a confirmação dele no app.</p>
         <div class="stack" id="lista-repasses"></div>
+        <input id="repasse-comprovante-file" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" onchange="anexarComprovanteRepasse(this)">
       </section>
 
       <section id="tab-cupons" class="stack hidden">
@@ -347,6 +352,7 @@ var VITRINE = {
 
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async function () {
+  iniciarUnidadeNova(); ligarUnidade('p-unidade');
   initFormEntregadorLoja();
   $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
   trocarTab('pedidos');
@@ -750,28 +756,32 @@ function pintarRepasses() {
   var por = {};
   PEDIDOS.forEach(function (p) {
     if (p.status !== 'Concluído' || p.entrega === 'retirada' || !p.entregador_id || p.repasse_pago) return;
-    var n = p.entregador_nome || 'Entregador', t = p.taxa_entregador_centavos || 0;
-    if (!por[n]) por[n] = { total:0, ids:[] };
-    por[n].total += t; por[n].ids.push(p.id);
+    var n = p.entregador_nome || 'Entregador', t = p.taxa_entregador_centavos || 0, tem = !!p.repasse_comprovante, k = n + (tem ? '|comprovante' : '|pendente');
+    if (!por[k]) por[k] = { nome:n,total:0,ids:[],comprovante:tem,desde:p.repasse_em||'' };
+    por[k].total += t; por[k].ids.push(p.id);
   });
-  var nomes = Object.keys(por);
-  if (!nomes.length) { box.innerHTML = tremVazio('fa-wallet', 'Nada a repassar', 'As taxas das entregas concluidas aparecem aqui.'); return; }
-  box.innerHTML = nomes.map(function (n) {
-    return '<div class="card"><div class="row between"><div><b>' + esc(n) + '</b><div class="small muted">' + por[n].ids.length + ' corrida(s) a pagar</div></div>' +
-      '<b>' + brl(tremReais(por[n].total)) + '</b></div>' +
-      '<button class="btn btn-primary btn-block btn-sm" style="margin-top:10px" onclick="marcarRepasse(\'' + por[n].ids.join(',') + '\')">Marcar como pago</button></div>';
+  var grupos = Object.keys(por);
+  if (!grupos.length) { box.innerHTML = tremVazio('fa-wallet', 'Nada a repassar', 'Os comprovantes anexados ficam aguardando confirmação do entregador.'); return; }
+  box.innerHTML = grupos.map(function (k) { var g=por[k];
+    return '<div class="card"><div class="row between"><div><b>' + esc(g.nome) + '</b><div class="small muted">' + g.ids.length + ' corrida(s) · ' + (g.comprovante ? 'aguardando confirmação do entregador' : 'aguardando comprovante') + '</div></div>' +
+      '<b>' + brl(tremReais(g.total)) + '</b></div>' +
+      (g.comprovante ? '<p class="xs muted" style="margin-top:8px">O entregador tem até 7 dias para confirmar. O comprovante fica disponível por 30 dias.</p>' : '<button class="btn btn-primary btn-block btn-sm" style="margin-top:10px" onclick="selecionarComprovanteRepasse(\'' + g.ids.join(',') + '\')">Anexar comprovante do pagamento</button>') + '</div>';
   }).join('');
 }
 
-async function marcarRepasse(idsTxt) {
-  var ids = String(idsTxt).split(',').map(Number).filter(Boolean);
-  if (modoVitrine) { PEDIDOS.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.repasse_pago = 1; }); pintarRepasses(); return toast('Repasse marcado como pago (vitrine).'); }
+var IDS_REPASSE_COMPROVANTE=[];
+function selecionarComprovanteRepasse(idsTxt) { IDS_REPASSE_COMPROVANTE=String(idsTxt).split(',').map(Number).filter(Boolean); var f=$('repasse-comprovante-file'); if(f){f.value='';f.click();} }
+async function anexarComprovanteRepasse(input) {
+  var file=input&&input.files&&input.files[0], ids=IDS_REPASSE_COMPROVANTE.slice(); if(!file||!ids.length)return;
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('Use uma imagem JPEG, PNG ou WebP.');
+  if(file.size>6*1024*1024)return toast('O comprovante precisa ter até 6 MB.');
+  if(modoVitrine)return toast('Anexar comprovante exige conexão com o sistema.');
   try {
-    var r = await tremIr('/api/comerciante/repasses/pagar', { method:'POST', body:{ pedido_ids: ids } });
+    var q=encodeURIComponent(ids.join(','));
+    var r = await tremIr('/api/comerciante/repasses/comprovante?pedido_ids='+q, { method:'POST', body:file, headers:{'Content-Type':file.type} });
     await carregarPedidos();
-    if (!r || !Number(r.pagos)) return toast('Nenhum repasse foi atualizado. Confira se a corrida foi concluída e pertence a esta loja.');
-    toast('Repasse marcado como pago.');
-  } catch (e) { toast(e.message || 'Nao consegui marcar o repasse.'); }
+    toast('Comprovante anexado. O entregador pode visualizar e confirmar o pagamento.');
+  } catch (e) { toast(e.message || 'Não consegui anexar o comprovante.'); }
 }
 
 /* Sessão recusada pelo servidor: limpa o token vencido e devolve a tela de
@@ -847,6 +857,22 @@ async function avancarGrupo(idsTxt) {
 }
 
 /* ---------- catalogo ---------- */
+var UNIDADES_CATALOGO = [
+  ['un','Unidade (un)'],['kg','Quilograma (kg)'],['g','Grama (g)'],['mg','Miligrama (mg)'],
+  ['t','Tonelada (t)'],['L','Litro (L)'],['mL','Mililitro (mL)'],['m','Metro (m)'],['cm','Centímetro (cm)'],['mm','Milímetro (mm)'],['km','Quilômetro (km)'],
+  ['m²','Metro quadrado (m²)'],['cm²','Centímetro quadrado (cm²)'],['ha','Hectare (ha)'],['m³','Metro cúbico (m³)'],['h','Hora (h)'],['min','Minuto (min)'],
+  ['dia','Diária'],['sessao','Sessão'],['visita','Visita'],['consulta','Consulta'],['procedimento','Procedimento'],['viagem','Viagem'],['dose','Dose'],['porcao','Porção'],['fatia','Fatia'],
+  ['duzia','Dúzia'],['cento','Cento'],['pacote','Pacote'],['caixa','Caixa'],['fardo','Fardo'],['saco','Saco'],['sache','Sachê'],['cartela','Cartela'],['blister','Blister'],['comprimido','Comprimido'],['capsula','Cápsula'],['ampola','Ampola'],
+  ['garrafa','Garrafa'],['lata','Lata'],['frasco','Frasco'],['pote','Pote'],['bandeja','Bandeja'],['rolo','Rolo'],['barra','Barra'],['folha','Folha'],['par','Par'],['conjunto','Conjunto'],['kit','Kit'],['lote','Lote']
+];
+function htmlUnidades(id, valor) {
+  var atual = valor || 'un', presente = UNIDADES_CATALOGO.some(function (x) { return x[0] === atual; });
+  return '<select class="field" id="' + id + '">' + UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === atual ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra"' + (!presente ? ' selected' : '') + '>Outra unidade…</option></select>' +
+    '<input class="field" id="' + id + '-outra" maxlength="12" placeholder="Informe a unidade" style="margin-top:6px;' + (presente ? 'display:none' : '') + '" value="' + (!presente ? esc(atual) : '') + '">';
+}
+function lerUnidade(id) { var s = $(id); return s && s.value === 'outra' ? (($((id + '-outra')) || {}).value || '').trim() : (s ? s.value : 'un'); }
+function ligarUnidade(id) { var s = $(id), x = $(id + '-outra'); if (s && x && !s.dataset.ligada) { s.dataset.ligada = '1'; s.onchange = function () { x.style.display = s.value === 'outra' ? '' : 'none'; }; } }
+function iniciarUnidadeNova() { var s = $('p-unidade'); if (s && !s.options.length) s.innerHTML = UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra">Outra unidade…</option>'; }
 async function carregarProdutos() {
   if (modoVitrine) { pintarProdutos(); return; }
   try {
@@ -870,7 +896,8 @@ function pintarProdutos() {
         '<input class="field" id="ep-nome" value="' + esc(it.nome) + '" placeholder="Nome" enterkeyhint="next">' +
         '<div class="row" style="margin-top:8px">' +
           '<input class="field" id="ep-preco" type="number" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '" placeholder="Preco" enterkeyhint="next">' +
-          '<input class="field" id="ep-unidade" value="' + esc(it.unidade || 'un') + '" placeholder="Unidade" enterkeyhint="done">' +
+          htmlUnidades('ep-unidade', it.unidade || 'un') +
+          '<input class="field" id="ep-sku" maxlength="60" value="' + esc(it.sku || '') + '" placeholder="SKU / código do produto (opcional)" enterkeyhint="done">' +
         '<textarea class="field" id="ep-desc" rows="2" maxlength="300" placeholder="Descrição (opcional)" enterkeyhint="done">' + esc(it.descricao || '') + '</textarea>' +
         '<label class="small"><input type="checkbox" id="ep-controla" ' + (it.controla_estoque?'checked':'') + '> Controlar estoque</label><input class="field" id="ep-estoque" type="number" min="0" value="' + (it.estoque||0) + '" placeholder="Estoque"><input class="field" id="ep-variacoes" value="' + esc((function(){try{return JSON.parse(it.variacoes_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Variações separadas por vírgula"><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Adicionais separados por vírgula">' +
         '</div>' +
@@ -884,7 +911,7 @@ function pintarProdutos() {
         (img ? '<img src="' + img + '" alt="">' : '<i class="fa-solid fa-box-open muted"></i>') +
       '</div>' +
       '<div class="grow" style="min-width:0"><div class="bold small ellipsis">' + esc(it.nome) + '</div>' +
-      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (it.controla_estoque ? ' · estoque: '+(it.estoque||0) : '') + (ativo ? '' : ' - pausado') + '</div>' +
+      '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.sku ? ' · SKU: ' + esc(it.sku) : '') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (it.controla_estoque ? ' · estoque: '+(it.estoque||0) : '') + (ativo ? '' : ' - pausado') + '</div>' +
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarProduto(' + it.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
         '<button class="btn btn-soft btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
@@ -895,12 +922,13 @@ function pintarProdutos() {
   }).join('');
 }
 
-function editarProduto(id) { editandoProduto = id; pintarProdutos(); }
+function editarProduto(id) { editandoProduto = id; pintarProdutos(); ligarUnidade('ep-unidade'); }
 function limparFormItem() {
   editandoProduto = null;
   if ($('p-nome')) $('p-nome').value = '';
   if ($('p-preco')) $('p-preco').value = '';
-  if ($('p-unidade')) $('p-unidade').value = '';
+  if ($('p-unidade')) $('p-unidade').value = 'un';
+  if ($('p-sku')) $('p-sku').value = '';
   if ($('p-desc')) $('p-desc').value = '';
   if ($('p-controla-estoque')) $('p-controla-estoque').checked = false;
   if ($('p-estoque')) $('p-estoque').value = '';
@@ -919,16 +947,17 @@ function limparFormItem() {
 async function salvarEdicaoProduto(id) {
   var nome = $('ep-nome').value.trim();
   var preco = tremCent($('ep-preco').value);
-  var unidade = $('ep-unidade').value.trim() || 'un';
+  ligarUnidade('ep-unidade');
+  var unidade = lerUnidade('ep-unidade'), sku = $('ep-sku').value.trim();
   if (!nome) return toast('Informe o nome do item.');
   if (isNaN(preco)) return toast('Informe o preco.');
   if (modoVitrine) {
     var it = PRODUTOS.find(function (x) { return x.id === id; });
-    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.descricao = (($('ep-desc') || {}).value || '').trim(); }
+    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.sku = sku; it.descricao = (($('ep-desc') || {}).value || '').trim(); }
     editandoProduto = null; pintarProdutos(); return toast('Item atualizado (vitrine).');
   }
   try {
-    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, descricao: (($('ep-desc') || {}).value || '').trim(), controla_estoque:$('ep-controla').checked, estoque:+$('ep-estoque').value||0, variacoes:$('ep-variacoes').value, adicionais:$('ep-adicionais').value } });
+    await tremIr('/api/comerciante/produtos/editar', { method:'POST', body:{ produto_id:id, nome:nome, preco_centavos:preco, unidade:unidade, sku:sku, descricao: (($('ep-desc') || {}).value || '').trim(), controla_estoque:$('ep-controla').checked, estoque:+$('ep-estoque').value||0, variacoes:$('ep-variacoes').value, adicionais:$('ep-adicionais').value } });
     editandoProduto = null;
     await carregarProdutos();
     toast('Item atualizado.');
@@ -986,9 +1015,10 @@ async function escolherFoto(ev) {
 async function salvarProduto() {
   var nome = $('p-nome').value.trim();
   var preco = tremCent($('p-preco').value);
-  var unidade = $('p-unidade').value.trim() || 'un';
+  var unidade = lerUnidade('p-unidade'), sku = $('p-sku').value.trim();
   if (!nome) return toast('Informe o nome do item.');
   if (isNaN(preco)) return toast('Informe o preco.');
+  if (!unidade) return toast('Informe a unidade de medida.');
 
   var foto = null;
   if (fotoPronta) {
@@ -1002,10 +1032,10 @@ async function salvarProduto() {
   }
 
   if (modoVitrine) {
-    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, foto: foto, ativo: 1 });
+    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:$('p-variacoes').value, adicionais:$('p-adicionais').value } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:$('p-variacoes').value, adicionais:$('p-adicionais').value } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }
@@ -1077,16 +1107,18 @@ function pintarServicos() {
     if (editandoServico === s.id) {
       return '<div style="padding:10px 0">' +
         '<input class="field" id="es-nome" value="' + esc(s.nome) + '" placeholder="Servico" enterkeyhint="next">' +
+        '<input class="field" id="es-sku" maxlength="60" value="' + esc(s.sku || '') + '" placeholder="Código / SKU do serviço (opcional)">' +
         '<div class="row" style="margin-top:8px">' +
           '<input class="field" id="es-preco" type="number" step="0.01" inputmode="decimal" value="' + tremReais(s.preco_centavos).toFixed(2) + '" placeholder="Preco" enterkeyhint="next">' +
           '<input class="field" id="es-duracao" type="number" inputmode="numeric" value="' + (s.duracao_min || 30) + '" placeholder="Minutos" enterkeyhint="done">' +
         '</div>' +
+        '<label class="small">Unidade de cobrança<select id="es-unidade-cobranca" class="field"><option value="atendimento"'+((s.unidade_cobranca||'atendimento')==='atendimento'?' selected':'')+'>Por atendimento</option><option value="sessao"'+(s.unidade_cobranca==='sessao'?' selected':'')+'>Por sessão</option><option value="hora"'+(s.unidade_cobranca==='hora'?' selected':'')+'>Por hora</option><option value="diaria"'+(s.unidade_cobranca==='diaria'?' selected':'')+'>Por diária</option><option value="visita"'+(s.unidade_cobranca==='visita'?' selected':'')+'>Por visita</option><option value="aula"'+(s.unidade_cobranca==='aula'?' selected':'')+'>Por aula</option><option value="procedimento"'+(s.unidade_cobranca==='procedimento'?' selected':'')+'>Por procedimento</option><option value="pessoa"'+(s.unidade_cobranca==='pessoa'?' selected':'')+'>Por pessoa</option><option value="pacote"'+(s.unidade_cobranca==='pacote'?' selected':'')+'>Por pacote</option></select></label>' +
         '<div class="acoes"><button class="btn btn-ghost btn-sm" onclick="limparFormServico()">Cancelar</button>' +
         '<button class="btn btn-primary btn-sm" onclick="salvarEdicaoServico(' + s.id + ')">Salvar</button></div></div>';
     }
     return '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">' +
       '<div><div class="bold small">' + esc(s.nome) + '</div>' +
-      '<div class="xs muted">' + (s.duracao_min || 30) + ' min</div></div>' +
+      '<div class="xs muted">' + (s.duracao_min || 30) + ' min · ' + esc(s.unidade_cobranca || 'atendimento') + (s.sku ? ' · Código: '+esc(s.sku) : '') + '</div></div>' +
       '<div style="text-align:right"><b>' + brl(tremReais(s.preco_centavos)) + '</b>' +
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarServico(' + s.id + ')">Editar</button>' +
@@ -1099,8 +1131,10 @@ function editarServico(id) { editandoServico = id; pintarServicos(); }
 function limparFormServico() {
   editandoServico = null;
   if ($('s-nome')) $('s-nome').value = '';
+  if ($('s-sku')) $('s-sku').value = '';
   if ($('s-preco')) $('s-preco').value = '';
   if ($('s-duracao')) $('s-duracao').value = '';
+  if ($('s-unidade-cobranca')) $('s-unidade-cobranca').value = 'atendimento';
   if ($('titulo-servico')) $('titulo-servico').textContent = 'Novo servico';
   if ($('btn-salvar-servico')) $('btn-salvar-servico').textContent = 'Salvar servico';
   var bc = $('btn-cancelar-servico'); if (bc) bc.classList.add('hidden');
@@ -1111,14 +1145,15 @@ async function salvarEdicaoServico(id) {
   var nome = $('es-nome').value.trim();
   var preco = tremCent($('es-preco').value || 0);
   var duracao = Number($('es-duracao').value) || 30;
+  var sku = $('es-sku').value.trim(), unidadeCobranca = $('es-unidade-cobranca').value;
   if (!nome) return toast('Informe o nome do servico.');
   if (modoVitrine) {
     var s = SERVICOS.find(function (x) { return x.id === id; });
-    if (s) { s.nome = nome; s.preco_centavos = preco; s.duracao_min = duracao; }
+    if (s) { s.nome = nome; s.preco_centavos = preco; s.duracao_min = duracao; s.sku=sku; s.unidade_cobranca=unidadeCobranca; }
     editandoServico = null; pintarServicos(); return toast('Servico atualizado (vitrine).');
   }
   try {
-    await tremIr('/api/comerciante/servicos/editar', { method:'POST', body:{ servico_id:id, nome:nome, preco_centavos:preco, duracao_min:duracao } });
+    await tremIr('/api/comerciante/servicos/editar', { method:'POST', body:{ servico_id:id, nome:nome, preco_centavos:preco, duracao_min:duracao, sku:sku, unidade_cobranca:unidadeCobranca } });
     editandoServico = null;
     await carregarServicos();
     toast('Servico atualizado.');
@@ -1141,10 +1176,10 @@ async function salvarServico() {
   var preco = tremCent($('s-preco').value || 0);
   var duracao = Number($('s-duracao').value) || 30;
   if (!nome) return toast('Informe o nome do servico.');
-  if (modoVitrine) { SERVICOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, duracao_min: duracao }); }
+  if (modoVitrine) { SERVICOS.unshift({ id: Date.now(), nome: nome, preco_centavos: preco, duracao_min: duracao, sku:$('s-sku').value.trim(), unidade_cobranca:$('s-unidade-cobranca').value }); }
   else {
     try {
-      await tremIr('/api/comerciante/servicos', { method:'POST', body:{ nome: nome, preco_centavos: preco, duracao_min: duracao } });
+      await tremIr('/api/comerciante/servicos', { method:'POST', body:{ nome: nome, preco_centavos: preco, duracao_min: duracao, sku:$('s-sku').value.trim(), unidade_cobranca:$('s-unidade-cobranca').value } });
     } catch (e) {
       return toast(semRota(e) ? 'A rota de servicos ainda nao esta publicada no Worker.' : e.message);
     }

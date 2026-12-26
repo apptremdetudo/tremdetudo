@@ -606,7 +606,7 @@ function normalizarProdutos(lojaId, produtos) {
   var secao = { title: 'Itens da loja', items: [] };
   (produtos || []).forEach(function (p) {
     var parseLista=function(v){try{return JSON.parse(v||'[]')}catch(_){return []}};
-    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', foto: p.foto || null, controlaEstoque:!!p.controla_estoque, estoque:Number(p.estoque)||0,variacoes:parseLista(p.variacoes_json),adicionais:parseLista(p.adicionais_json) });
+    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', sku:p.sku||'', foto: p.foto || null, controlaEstoque:!!p.controla_estoque, estoque:Number(p.estoque)||0,variacoes:parseLista(p.variacoes_json),adicionais:parseLista(p.adicionais_json) });
   });
   return [secao];
 }
@@ -1168,7 +1168,7 @@ function storeRow(s) {
           (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') +
           (s.type === 'agenda' ? '<span class="tag">Agenda</span>' : '') +
         '</div>' +
-        (reviews.length ? '<div class="store-reviews" style="width:100%;padding-left:8px">' + reviews.map(function (a) { return '<div class="xs"><span style="color:#f5a623">' + '★'.repeat(Math.max(1, Math.min(5, Number(a.nota) || 0))) + '</span> ' + esc(a.comentario) + '</div>'; }).join('') + '</div>' : '') +
+        (reviews.length ? '<div class="store-reviews" style="width:100%;padding-left:8px">' + reviews.map(function (a) { return '<div class="xs"><span style="color:#f5a623">' + '★'.repeat(Math.max(1, Math.min(5, Number(a.nota) || 0))) + '</span> ' + (a.produtos ? '<b>'+esc(a.produtos)+':</b> ' : '') + esc(a.comentario) + '</div>'; }).join('') + '</div>' : '') +
       '</div>' +
       '<button class="fav-btn ' + (fav ? 'on' : '') + '" data-store="' + s.id + '" onclick="toggleFav(' + s.id + ', event)" aria-label="Favoritar">' +
         '<i class="fa-' + (fav ? 'solid' : 'regular') + ' fa-heart"></i>' +
@@ -1521,7 +1521,7 @@ async function openStore(id) {
     if (det.type === 'produtos') det.sections = normalizarProdutos(id, d.produtos || []);
     if (Array.isArray(d.avaliacoes)) { det.reviewsList = d.avaliacoes; det.reviews = d.avaliacoes.length; }
     if (det.type === 'agenda') det.services = (d.servicos || []).map(function (v) {
-      return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min' };
+      return { id: v.id, name: v.nome, price: v.preco_centavos / 100, duration: v.duracao_min + ' min', unit:v.unidade_cobranca||'atendimento', sku:v.sku||'' };
     });
     if (det.type === 'agenda' && !det.services.length) det.services = s.services || [];
     if (det.type === 'agenda') det.slots = (d.horarios || []).map(function (h) { return h.horario || h; });
@@ -1538,7 +1538,7 @@ async function openStore(id) {
   var info = s.type === 'produtos'
     ? [['Nota', '* ' + rate(s.rating || 0)], ['Tempo', s.time || '30 min'], ['Entrega', s.fee ? brl(s.fee) : 'Gratis']]
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
-  var reviewsHtml = s.reviewsList && s.reviewsList.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2">Avaliações dos clientes</h2>' + s.reviewsList.slice(0,8).map(function(a){return '<article class="card stack"><div style="color:#f5a623">'+'★'.repeat(Math.max(1,Math.min(5,Number(a.nota)||0)))+'</div>'+(a.cliente_nome?'<b class="small">'+esc(a.cliente_nome)+'</b>':'')+(a.comentario?'<div class="small">'+esc(a.comentario)+'</div>':'')+'<div class="xs muted">'+esc(String(a.criado_em||'').slice(0,10))+'</div>'+(a.resposta_loja?'<div class="notice"><b>Resposta da loja</b><div class="small">'+esc(a.resposta_loja)+'</div></div>':'')+'</article>';}).join('')+'</section>' : '';
+  var reviewsHtml = s.reviewsList && s.reviewsList.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2">Avaliações dos clientes</h2>' + s.reviewsList.slice(0,8).map(function(a){return '<article class="card stack"><div style="color:#f5a623">'+'★'.repeat(Math.max(1,Math.min(5,Number(a.nota)||0)))+'</div>'+(a.cliente_nome?'<b class="small">'+esc(a.cliente_nome)+'</b>':'')+(a.produtos?'<div class="small"><b>Produto(s):</b> '+esc(a.produtos)+'</div>':'')+(a.comentario?'<div class="small">'+esc(a.comentario)+'</div>':'')+'<div class="xs muted">'+esc(String(a.criado_em||'').slice(0,10))+'</div>'+(a.resposta_loja?'<div class="notice"><b>Resposta da loja</b><div class="small">'+esc(a.resposta_loja)+'</div></div>':'')+'</article>';}).join('')+'</section>' : '';
 
   var capaLoja = s.capa ? midia(s.capa) : '';
 /* ===== INÍCIO: Capa da loja (faixa 3:1) ===== */
@@ -1585,7 +1585,7 @@ async function openStore(id) {
       '<div><div class="label">1. Servico</div><div class="stack" id="svc-list">' +
         ((s.services || []).length ? (s.services || []).map(function (v, i) {
           return '<div class="choice ' + (i === 0 ? 'on' : '') + '" data-id="' + v.id + '" onclick="pickService(' + v.id + ')">' +
-            '<div class="row between"><div><div>' + esc(v.name) + '</div><div class="xs muted" style="font-weight:500">' + esc(v.duration || '') + '</div></div><b>' + (v.price === 0 ? 'Gratis' : brl(v.price)) + '</b></div>' +
+            '<div class="row between"><div><div>' + esc(v.name) + '</div><div class="xs muted" style="font-weight:500">' + esc(v.duration || '') + ' · ' + esc(v.unit||'atendimento') + (v.sku?' · Código '+esc(v.sku):'') + '</div></div><b>' + (v.price === 0 ? 'Gratis' : brl(v.price)) + '</b></div>' +
           '</div>';
         }).join('') : '<p class="small muted">Nenhum servico cadastrado.</p>') +
       '</div></div>' +
