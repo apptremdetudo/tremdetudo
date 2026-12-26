@@ -45,6 +45,8 @@
 
   /* ===== CSS ===== */
   var css =
+    'html.tt-splash-pending body>*:not(#splash){visibility:hidden!important}' +
+    'html.tt-splash-pending #splash{visibility:visible!important}' +
     '#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg,#fff);transition:opacity .45s,visibility .45s}' +
     '#splash.claro{background:var(--bg,#fff)}' +
     '#splash img{width:min(620px,88vw);height:auto}' +
@@ -81,6 +83,7 @@
   if (suspeitaLoop) {
     return;
   }
+  doc.classList.add('tt-splash-pending');
 
   /* ===== Monta ===== */
   function montar() {
@@ -106,6 +109,7 @@
       if (jaSaiu) return;
       jaSaiu = true;
       try { s.classList.add('hide'); } catch (_) {}
+      try { doc.classList.remove('tt-splash-pending'); } catch (_) {}
       setTimeout(function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (_) {} }, 500);
     }
     if (document.readyState === 'complete') {
