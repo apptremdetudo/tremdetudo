@@ -407,7 +407,7 @@ textarea.field { height:auto; min-height:72px; padding:12px 14px; resize:vertica
 .overlay.central { align-items:center; }
 
 /* ---------- TOAST ---------- */
-.toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:100; background:var(--ink); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:var(--shadow); max-width:92vw; animation:fade .2s ease-out; }
+.toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:30000; background:var(--ink); color:var(--bg); padding:12px 18px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:var(--shadow); max-width:92vw; animation:fade .2s ease-out; }
 
 /* ---------- QUANTIDADE ---------- */
 .qty { display:flex; align-items:center; gap:10px; }
