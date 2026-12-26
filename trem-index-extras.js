@@ -154,7 +154,15 @@
         ponto(true);
         if (window.TremPush && typeof window.TremPush.apitoTrem === 'function') window.TremPush.apitoTrem();
         else { try { if (navigator.vibrate) navigator.vibrate([140, 90, 260]); } catch (_) {} }
-        toast('Nova mensagem: ' + (nova.titulo || 'Aviso'));
+        // Show toast only once per actual item; keep history in the bell.
+        var kToast='tt:toast-vistos';var toastVistos=[];try{toastVistos=JSON.parse(localStorage.getItem(kToast)||'[]');}catch(_){}
+        var unseen=lista.filter(function(n){return Number(n.id)>ultimo&&toastVistos.indexOf(Number(n.id))<0;});
+        unseen.forEach(function(n){toastVistos.push(Number(n.id));});
+        try{localStorage.setItem(kToast,JSON.stringify(toastVistos.slice(-100)));}catch(_){}
+        if(unseen.length)toast('Nova mensagem: ' + (unseen[unseen.length-1].titulo || 'Aviso'));
+      } else if (!ultimo && maior) {
+        // Initialize baseline on first load: do not toast old notifications again.
+        try { localStorage.setItem(chave, String(maior)); } catch (_) {}
       }
     }
     if (maior > ultimo) { try { localStorage.setItem(chave, String(maior)); } catch (_) {} return maior; }
@@ -173,9 +181,10 @@
     });
   }
 
-  /* ---------- aviso do gestor em modal (1 vez por aviso) ---------- */
+  /* ---------- aviso do gestor: popup só uma vez por browser; histórico fica no sino ---------- */
   var mostrado = false;
   function lerVistos() { try { return JSON.parse(localStorage.getItem('trem-avisos-visto') || '[]'); } catch (_) { return []; } }
+  function marcarVisto(id){var v=lerVistos();if(v.indexOf(id)<0)v.push(id);try{localStorage.setItem('trem-avisos-visto',JSON.stringify(v.slice(-100)));}catch(_){} }
   function mostrar(a) {
     var vistos = lerVistos();
     if (!a || vistos.indexOf(a.id) >= 0 || document.querySelector('.av-ov')) return;
@@ -184,9 +193,10 @@
       (a.titulo ? '<h2 class="h2">' + esc(a.titulo) + '</h2>' : '') + (a.texto ? '<p style="margin:8px 0 14px">' + esc(a.texto) + '</p>' : '') +
       '<button class="btn btn-primary btn-block">Entendi</button></div>';
     var fim = function () {
-      vistos.push(a.id);
-      try { localStorage.setItem('trem-avisos-visto', JSON.stringify(vistos.slice(-30))); } catch (_) {}
+      marcarVisto(a.id);
+      marcarLida(a.id);
       o.remove();
+      conferir();
     };
     o.querySelector('button').onclick = fim;
     o.addEventListener('click', function (e) { if (e.target === o) fim(); });

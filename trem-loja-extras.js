@@ -2,6 +2,8 @@
    Incluir no loja.html antes de </body>:  <script src="trem-loja-extras.js"></script> */
 (function () {
   var PAC = { prof:'Profissional', destaque_serv:'Destaque', vitrine:'Vitrine', cheia:'Loja Cheia', vip:'Shopping VIP' };
+  var DETALHES = { prof:'Até 5 serviços publicados.', destaque_serv:'Serviços ilimitados com destaque na vitrine de serviços.', vitrine:'Até 10 produtos ativos. Sem entregador vinculado; use entregadores parceiros do Trem de Tudo. Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.', cheia:'Até 25 produtos ativos e 1 entregador vinculado. Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.', vip:'Produtos e entregadores ilimitados, com destaque VIP na plataforma. Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.' };
+  function nomePlano(p){return p&&p.nome||PAC[p&&p.id]||'Plano';}
   var R = function (c) { return brl((Number(c) || 0) / 100); };
   var D = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-'; };
   var info = null, bloqueioAberto = false, msgAberta = false;
@@ -21,6 +23,7 @@
   async function carregarCuponsLoja(){var el=$('lc-lista');if(!el)return;try{var d=await tremIr('/api/comerciante/cupons');el.innerHTML=(d.cupons||[]).map(function(c){window.__cupsLoja=window.__cupsLoja||{};window.__cupsLoja[c.id]=c;return '<div class="row between sep"><span><b>'+esc(c.codigo)+'</b><small class="muted"> '+esc(c.titulo)+' · '+(c.tipo==='percentual'?c.valor+'%':R(c.valor))+'</small></span><span class="row" style="gap:6px;flex:none"><span class="tag '+(c.ativo?'ok':'')+'">'+(c.ativo?'Ativo':'Pausado')+'</span><button class="btn btn-soft btn-xs" onclick="editarCupomLoja('+c.id+')"><i class="fa-solid fa-pen"></i> Editar</button></span></div>';}).join('')||'<p class="xs muted">Nenhum cupom criado.</p>';}catch(e){el.innerHTML='<p class="xs muted">'+esc(e.message||'Não foi possível carregar cupons.')+'</p>';}} window.carregarCuponsLoja=carregarCuponsLoja; window.editarCupomLoja=function(id){var c=(window.__cupsLoja||{})[id];if(c&&window.TremCupomEditar)TremCupomEditar.abrir(c,{modo:'loja',aoSalvar:carregarCuponsLoja});}; document.addEventListener('DOMContentLoaded',carregarCuponsLoja,{once:true}); window.addEventListener('load',carregarCuponsLoja,{once:true}); setTimeout(carregarCuponsLoja,1200);
 
   var css = document.createElement('style');
+  // Keep plan features and prices sourced from the API; fallback descriptions are local product rules.
   css.textContent = '.lx-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:10px 0;animation:lxIn .4s both}' +
     '.lx-bar.warn{border-color:var(--brand);background:var(--brand-soft)}.lx-bar.bad{border-color:var(--bad);background:var(--bad-soft)}' +
     '.lx-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px;animation:lxFade .25s both}' +
@@ -54,8 +57,8 @@
   /* ---- bloqueio / escolha de pacote ---- */
   window.lxPacotes = function (travado) {
     if (!info) return;
-    var o = overlay('<h2 class="h2">' + (travado ? 'Seu teste acabou' : 'Escolha seu pacote') + '</h2><p class="small muted">Sem taxa por venda: 100% do valor dos pedidos é seu. Depois de pagar a mensalidade ao gestor, o acesso é liberado.</p>' +
-      info.pacotes.map(function (p) { return '<div class="lx-pac"><div><b>' + p.nome + '</b><div class="xs muted">' + R(p.valor_centavos) + ' / mês</div></div><button class="btn btn-primary btn-xs" onclick="lxQuero(\'' + p.id + '\',this)">Quero este</button></div>'; }).join('') +
+    var o = overlay('<h2 class="h2">' + (travado ? 'Seu teste acabou' : 'Escolha seu pacote') + '</h2><p class="small muted">Sem comissão por venda. O pagamento é somente a mensalidade do plano.</p>' +
+      info.pacotes.map(function (p) { return '<div class="lx-pac"><div class="grow"><b>' + esc(p.nome) + '</b><div class="xs muted">' + R(p.valor_centavos) + ' / mês</div><div class="xs" style="margin-top:5px">' + esc(DETALHES[p.id] || '') + '</div></div><button class="btn btn-primary btn-xs" onclick="lxQuero(\'' + p.id + '\',this)">Quero este</button></div>'; }).join('') +
       (travado ? '<button class="btn btn-soft btn-block" style="margin-top:12px" onclick="lxMensagens()">Falar com o gestor</button>' : ''), !travado);
     if (travado) o.dataset.trava = '1';
   };

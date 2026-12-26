@@ -14,10 +14,12 @@
 <meta property="og:image" content="app-capa.jpg">
 <script src="api-v3.js"></script>
 <script src="trem-core.js"></script>
+<script src="trem-temas.js"></script>
+<script src="tema-render-store.js"></script>
 <script src="trem-senha.js" defer></script>
 <script src="trem-index-extras.js"></script>
 <script src="trem-ajustes.js" defer></script>
-</body>   
+</body>
 <script>
 /* Auto-reparo: se o trem-core nao carregar (cache corrompido do service worker),
    limpa cache/registros e recarrega uma unica vez. Sem isso a tela fica em branco. */
@@ -91,7 +93,7 @@
 @media(max-width:480px){#auth-ov{padding:10px!important}#auth-ov .sheet-head{padding:14px 16px}#auth-ov .sheet-body{padding:18px 16px 24px}.auth-form-content .row>*{flex-basis:100%}}
 </style>
 
-<style>.tabbar{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
+<style>.tabbar{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:column!important;grid-template-rows:none!important}.tabbar .tab{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;font-size:10px!important}</style>
 
 <!-- ================= UPGRADE "bairro vivo" v2 ================= -->
 <style>
@@ -378,6 +380,9 @@
     <button class="tab" onclick="openParceiros()"><i class="fa-solid fa-store"></i>Parceiros</button>
     <button class="tab" onclick="openFavorites()"><i class="fa-solid fa-heart"></i>Favoritos</button>
     <button class="tab" onclick="openCoupons()"><i class="fa-solid fa-ticket"></i>Cupons</button>
+<!-- ===== INÍCIO: Botão Utilidade ao lado de Cupons ===== -->
+    <button class="tab" onclick="abrirUtilidadePublica()" aria-label="Utilidade pública"><i class="fa-solid fa-kit-medical"></i>Utilidade</button>
+<!-- ===== FIM: Botão Utilidade ao lado de Cupons ===== -->
   </nav>
 
   <div class="cartbar hidden" id="cartbar" onclick="openCart()">
@@ -430,6 +435,11 @@
   </div>
 </div>
 
+<!-- Utilidade pública -->
+<div class="overlay top hidden" id="utilidade-ov"><div class="sheet"><div class="sheet-head"><b class="h2">Utilidade pública</b><button class="iconbtn" onclick="fecharUtilidadePublica()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><div class="notice"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Emergência?</b><div class="xs">Ligue para o serviço público apropriado. Se houver risco imediato, ligue 190/192/193.</div></div></div><div class="card stack"><h3 class="h3">Emergência no Brasil</h3><a href="tel:190" class="row between"><b>Polícia Militar</b><b>190</b></a><a href="tel:192" class="row between"><b>SAMU</b><b>192</b></a><a href="tel:193" class="row between"><b>Bombeiros</b><b>193</b></a><a href="tel:191" class="row between"><b>Polícia Rodoviária Federal</b><b>191</b></a><a href="tel:199" class="row between"><b>Defesa Civil</b><b>199</b></a><a href="tel:197" class="row between"><b>Polícia Civil</b><b>197</b></a><a href="tel:188" class="row between"><b>CVV (apoio emocional)</b><b>188</b></a></div><!-- ===== INÍCIO: Card Transnova ===== -->
+<div class="card stack"><h3 class="h3">Ônibus Transnova</h3><a class="btn btn-primary btn-block" href="https://onibus.online/empresas/transnova/" target="_blank" rel="noopener"><i class="fa-solid fa-clock"></i> Ver horários</a><details><summary class="small bold">Linhas</summary><div class="stack" style="margin-top:8px"><div class="small"><b>01</b> - Novo Horizonte / Cidade Nova via São Geraldo</div><div class="small"><b>02</b> - Romeu Duarte / Gamas via Capão</div><div class="small"><b>03</b> - Romeu Duarte / Concesso Elias via Planalto</div><div class="small"><b>04</b> - Sunset / Maria Luiza / Santa Sara / Maria Rita</div><div class="small"><b>05</b> - Boa Vista / Veredas da Serra / Boa Vista via Jardim do Lago</div><div class="small"><b>07</b> - Concesso Elias / São José</div><div class="small"><b>08</b> - Rodoviária / Areias via Jardim do Lago</div><div class="small"><b>09</b> - Cafezal / Barretos via Pouso Alegre</div><div class="small"><b>10</b> - Dona Zeli / Cafezal / São José</div></div></details><a href="tel:+553732261396" class="row between"><span>Telefone</span><b>(37) 3226-1396</b></a><p class="xs muted">Av. Benjamim Martins do Espírito Santo, 2450 - São Sebastião. Horários publicados pelo site onibus.online, que não é o da empresa. Confirme antes de sair.</p></div>
+<!-- ===== FIM: Card Transnova ===== --><p class="xs muted">Números nacionais sujeitos a disponibilidade/localidade. Em caso de perigo imediato, procure também o serviço municipal.</p></div></div></div>
+
 <!-- Acesso de parceiros -->
 <div class="overlay top hidden" id="parceiros-ov">
   <div class="sheet">
@@ -437,22 +447,24 @@
     <div class="sheet-body stack">
       <a class="card row" href="loja.html" style="text-decoration:none;color:inherit">
         <div class="tile brand"><i class="fa-solid fa-store"></i></div>
-        <div class="grow"><div class="bold">Sou lojista</div><div class="small muted">Acessar o painel da minha loja</div></div>
+        <div class="grow"><div class="bold">Já sou lojista</div><div class="small muted">Acessar o painel da minha loja</div></div>
         <i class="fa-solid fa-chevron-right muted"></i>
       </a>
+      <button class="card-opcao" onclick="closeParceiros();abrirSolicitarAcesso()">
+        <div class="tile brand"><i class="fa-solid fa-store"></i></div>
+        <div class="grow"><div class="bold">Cadastrar minha loja</div><div class="small muted">Escolha um plano e crie seu acesso</div></div>
+        <i class="fa-solid fa-chevron-right muted"></i>
+      </button>
       <a class="card row" href="entregador.html" style="text-decoration:none;color:inherit">
         <div class="tile brand"><i class="fa-solid fa-motorcycle"></i></div>
         <div class="grow"><div class="bold">Sou entregador</div><div class="small muted">Acessar o app de entregas</div></div>
         <i class="fa-solid fa-chevron-right muted"></i>
       </a>
-      <button class="card-opcao" onclick="closeParceiros();abrirSolicitarAcesso()">
-        <div class="tile brand"><i class="fa-solid fa-headset"></i></div>
-        <div class="grow">
-          <div class="bold">Não tenho acesso</div>
-          <div class="small muted">Pedir cadastro ou liberação ao gestor do bairro</div>
-        </div>
+      <a class="card row" href="https://wa.me/5537991580171?text=Ol%C3%A1%2C%20Trem%20de%20Tudo!%20Preciso%20de%20ajuda." target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+        <div class="tile brand"><i class="fa-brands fa-whatsapp"></i></div>
+        <div class="grow"><div class="bold">Fale com o Trem!</div><div class="small muted">Tire dúvidas pelo WhatsApp</div></div>
         <i class="fa-solid fa-chevron-right muted"></i>
-      </button>
+      </a>
     </div>
   </div>
 </div>
@@ -544,7 +556,7 @@ function lojaApi(l) {
     open: !!l.aberta, plan: l.plano || 'basico', pacote: l.pacote || '',
     fee: (l.taxa_entrega_centavos || 0) / 100,
     min: (l.pedido_minimo_centavos || 0) / 100,
-    logo: l.logo || null, bairro: l.bairro || '',
+    logo: l.logo || null, capa: l.capa || null, bairro: l.bairro || '',
     rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0, reviewsList: l.avaliacoes_comentadas || [],
     dist: l.distancia || '-', time: l.tempo || l.tempo_estimado || '30 min', paid: true,
     pix: l.chave_pix || '', link: l.link_pagamento || '', cash: !!l.aceita_dinheiro, cashMax: (l.dinheiro_max_centavos || 0) / 100,
@@ -698,7 +710,7 @@ function carregarCuponsPublicos() { var BASE = (typeof API_URL !== 'undefined' ?
 window.addEventListener('load', function(){carregarCuponsPublicos()});
 document.addEventListener('DOMContentLoaded',function(){setTimeout(carregarCuponsPublicos,0)});
 window.addEventListener('tt:login',function(){setTimeout(carregarCuponsPublicos,100)});
-window.addEventListener('popstate', function(){var stack=['cupons-ov','auth-ov','cats-ov','parceiros-ov','messages-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
+window.addEventListener('popstate', function(){var stack=['utilidade-ov','cupons-ov','auth-ov','cats-ov','parceiros-ov','messages-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
 var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
 ['openCart','openOrders','openCoupons','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
 window.openFavorites = openFavorites; window.renderCuponsPublicos = renderCuponsPublicos; window.carregarCuponsPublicos = carregarCuponsPublicos;
@@ -1343,13 +1355,15 @@ function renderSejaParceiro() {
         '<b>Tem um comércio?</b>' +
         '<div class="small">Coloque no Trem de Tudo e venda pro bairro todo.</div>' +
         '<button class="link-acesso" onclick="abrirSolicitarAcesso()">' +
-          '<i class="fa-solid fa-headset"></i> Já é parceiro ou não tem acesso? Falar com o gestor' +
+          '<i class="fa-solid fa-store"></i> Cadastre sua loja agora' +
         '</button>' +
       '</div>' +
-      '<a href="loja.html" class="btn-parceiro">Cadastrar</a>' +
+      '<button class="btn-parceiro" onclick="abrirSolicitarAcesso()">Cadastrar</button>' +
     '</div>';
 }
 
+function abrirUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.remove('hidden');}
+function fecharUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.add('hidden');}
 function goHome() { window.__ttFavoritesOpen=false; closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
 
 /* ===================== SOLICITAR ACESSO AO GESTOR ===================== */
@@ -1366,10 +1380,11 @@ function abrirSolicitarAcesso() {
   $('sa-body').innerHTML =
     '<div class="notice" style="background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A">' +
       '<i class="fa-solid fa-circle-info"></i>' +
-      '<div>Preencha seus dados. O gestor do bairro vai te chamar no WhatsApp para liberar o acesso.</div>' +
+      '<div>Cadastre seu comércio diretamente. O gestor receberá um aviso sobre a nova loja. Você poderá entrar após o cadastro.</div>' +
     '</div>' +
     '<div><label class="label" for="sa-nome">Seu nome *</label>' +
       '<input class="field" id="sa-nome" placeholder="Nome completo" autocomplete="name"></div>' +
+    '<div><label class="label" for="sa-email">E-mail para recuperação *</label><input class="field" id="sa-email" type="email" autocomplete="email" placeholder="voce@exemplo.com"></div>' +
     '<div><label class="label" for="sa-wa">WhatsApp *</label>' +
       '<input class="field" id="sa-wa" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel"></div>' +
     '<div><label class="label" for="sa-loja">Nome do comercio *</label>' +
@@ -1383,10 +1398,12 @@ function abrirSolicitarAcesso() {
       '<select class="field" id="sa-bairro">' +
       bairros.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('') +
       '</select></div>' +
-    '<div><label class="label" for="sa-msg">Mensagem (opcional)</label>' +
-      '<textarea class="field" id="sa-msg" rows="2" placeholder="Conte o que voce precisa"></textarea></div>' +
-    '<button class="btn btn-primary btn-block" id="sa-enviar" onclick="enviarSolicitacao()">' +
-      '<i class="fa-solid fa-paper-plane"></i> Enviar para o gestor</button>' +
+    '<div><label class="label" for="sa-tipo">Atividade da loja *</label><select class="field" id="sa-tipo" onchange="saCarregarPlanos()"><option value="pedido">Catálogo de produtos e pedidos</option><option value="agenda">Agenda de serviços</option></select></div>' +
+    '<div><label class="label" for="sa-plano">Plano *</label><select class="field" id="sa-plano" onchange="saAtualizarPlano()"></select></div>' +
+    '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b id="sa-plano-nome"></b><div id="sa-plano-preco" class="small"></div><div id="sa-plano-desc" class="xs"></div><div class="xs">Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.</div></div></div>' +
+    '<div><label class="label" for="sa-senha">Crie uma senha (mínimo 6 caracteres) *</label><input class="field" id="sa-senha" type="password" minlength="6" autocomplete="new-password"></div>' +
+    '<button class="btn btn-primary btn-block" id="sa-enviar" onclick="enviarSolicitacao()"><i class="fa-solid fa-paper-plane"></i> Cadastrar minha loja</button>' +
+    '<div class="xs muted">Ao continuar, você cria acesso de comerciante e autoriza o Trem de Tudo a avisar o gestor sobre o cadastro.</div>' +
     '<button class="btn btn-ghost btn-block" onclick="fecharSolicitarAcesso()">Cancelar</button>';
 
   var sel = $('sa-bairro');
@@ -1398,6 +1415,7 @@ function abrirSolicitarAcesso() {
   }
 
   ov.classList.remove('hidden');
+  saCarregarPlanos();
   setTimeout(function () { var el = $('sa-nome'); if (el) el.focus(); }, 100);
 }
 
@@ -1406,77 +1424,35 @@ function fecharSolicitarAcesso() {
   if (ov) ov.classList.add('hidden');
 }
 
+var SA_PLANOS=null;
+function saCarregarPlanos(){
+  var tipo=$('sa-tipo')&&$('sa-tipo').value||'pedido';
+  api.ir('/api/planos',{semToken:true}).then(function(d){SA_PLANOS=d;var itens=(d.pacotes||[]).filter(function(p){return p.tipo===tipo}),sel=$('sa-plano');if(!sel)return;sel.innerHTML=itens.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.nome)+'</option>'}).join('');saAtualizarPlano();}).catch(function(){if($('sa-plano-preco'))$('sa-plano-preco').textContent='Não foi possível carregar os preços. Tente novamente.';});
+}
+function saAtualizarPlano(){
+  var id=$('sa-plano')&&$('sa-plano').value,p=SA_PLANOS&&(SA_PLANOS.pacotes||[]).find(function(x){return x.id===id});
+/* ===== INÍCIO: Descrição dos planos ===== */
+  var desc={prof:'Até 5 serviços publicados. Para profissional autônomo ou negócio começando com agenda.',destaque_serv:'Serviços ilimitados e maior destaque na vitrine de serviços.',vitrine:'Até 10 produtos ativos, sem entregador vinculado: apenas o entregador parceiro do Trem de Tudo.',cheia:'Até 25 produtos ativos e 1 entregador vinculado.',vip:'Produtos e entregadores ilimitados, com destaque VIP na plataforma.'};
+/* ===== FIM: Descrição dos planos ===== */
+  if($('sa-plano-nome'))$('sa-plano-nome').textContent=p?p.nome:'';
+  if($('sa-plano-preco'))$('sa-plano-preco').textContent=p?((Number(p.valor_centavos)||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por mês':'Preço não carregado';
+  if($('sa-plano-desc'))$('sa-plano-desc').textContent=p?(desc[p.id]||'Plano mensal para sua loja.') : '';
+}
 async function enviarSolicitacao() {
-  var nome = (($('sa-nome') || {}).value || '').trim();
-  var wa   = (($('sa-wa')   || {}).value || '').replace(/\D/g, '');
-  var loja = (($('sa-loja') || {}).value || '').trim();
-  var cat  = ($('sa-cat') || {}).value || '';
-  if (cat === '__outro') cat = (($('sa-cat-outro') || {}).value || '').trim();
-  var bairroId = Number(($('sa-bairro') || {}).value) || null;
-  var msg  = (($('sa-msg')  || {}).value || '').trim();
-  var bairroNome = ($('sa-bairro') && $('sa-bairro').selectedOptions[0])
-    ? $('sa-bairro').selectedOptions[0].textContent : '';
-
-  if (!nome) { toast('Informe seu nome.'); return; }
-  if (wa.length < 10) { toast('WhatsApp invalido. Use DDD + numero.'); return; }
-  if (!loja) { toast('Informe o nome do comercio.'); return; }
-  if (!cat)  { toast('Escolha o tipo de comercio.'); return; }
-
-  var dados = {
-    nome: nome, whatsapp: wa, loja_nome: loja,
-    categoria: cat, bairro_id: bairroId, mensagem: msg,
-    criado_em: new Date().toISOString()
-  };
-
-  var btn = $('sa-enviar');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...'; }
-
-  try {
-    if (tremApi && typeof tremApi.solicitarAcesso === 'function') {
-      await tremApi.solicitarAcesso(dados);
-      fecharSolicitarAcesso();
-      toast('Pedido enviado! O gestor vai te chamar no WhatsApp.');
-      return;
-    }
-  } catch (e) {
-    console.warn('Falha na API, usando fallback:', e);
-  }
-
-  try {
-    var fila = JSON.parse(localStorage.getItem('tt:solicitacoes') || '[]');
-    fila.push(dados);
-    localStorage.setItem('tt:solicitacoes', JSON.stringify(fila));
-  } catch (_) {}
-
-  var gestorWa = String(
-    window.GESTOR_WHATSAPP || (tremApi && tremApi.gestorWhatsapp) || ''
-  ).replace(/\D/g, '');
-
-  var texto =
-    'Ola! Quero cadastrar/acessar meu comercio no Trem de Tudo.\n\n' +
-    'Nome: ' + nome + '\n' +
-    'WhatsApp: ' + wa + '\n' +
-    'Comercio: ' + loja + '\n' +
-    'Tipo: ' + cat + '\n' +
-    (bairroNome ? 'Bairro: ' + bairroNome + '\n' : '') +
-    (msg ? 'Mensagem: ' + msg + '\n' : '');
-
-  if (gestorWa) {
-    var url = 'https://wa.me/' + (gestorWa.length <= 11 ? '55' + gestorWa : gestorWa) +
-              '?text=' + encodeURIComponent(texto);
-    window.open(url, '_blank');
-    fecharSolicitarAcesso();
-    toast('Abrindo WhatsApp do gestor...');
-    return;
-  }
-
-  try { await navigator.clipboard.writeText(texto); } catch (_) {}
-  fecharSolicitarAcesso();
-  toast('Pedido salvo. Copie a mensagem e envie ao gestor do bairro.');
+  var nome=(($('sa-nome')||{}).value||'').trim(),email=(($('sa-email')||{}).value||'').trim(),wa=(($('sa-wa')||{}).value||'').replace(/\D/g,''),loja=(($('sa-loja')||{}).value||'').trim(),cat=($('sa-cat')||{}).value||'';
+  if(cat==='__outro')cat=(($('sa-cat-outro')||{}).value||'').trim();
+  var bairroId=Number(($('sa-bairro')||{}).value)||null,senha=(($('sa-senha')||{}).value||''),tipo=($('sa-tipo')||{}).value||'pedido',pacote=($('sa-plano')||{}).value||'';
+  if(!nome)return toast('Informe seu nome.');if(!/^\S+@\S+\.\S+$/.test(email))return toast('Informe um e-mail válido para recuperação de senha.');if(wa.length<10)return toast('WhatsApp inválido. Use DDD + número.');if(!loja)return toast('Informe o nome do comércio.');if(!cat)return toast('Escolha o tipo de comércio.');if(senha.length<6)return toast('A senha precisa ter 6 caracteres ou mais.');
+  var btn=$('sa-enviar');if(btn){btn.disabled=true;btn.textContent='Cadastrando…';}
+  try{
+    await api.ir('/api/cadastro-loja',{method:'POST',semToken:true,body:{dono:{nome:nome,email:email,whatsapp:wa,senha:senha},loja:{nome:loja,categoria:cat,tipo:tipo,pacote:pacote,bairro_id:bairroId}}});
+    fecharSolicitarAcesso();toast('Loja cadastrada! O gestor foi avisado. Agora você pode entrar no painel de lojista.');
+  }catch(e){toast(e.message||'Não foi possível cadastrar a loja.');if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Cadastrar minha loja';}}
 }
 
 /* ===================== PAGINA DA LOJA ===================== */
 async function openStore(id) {
+  if (window.TremEnfeites) TremEnfeites.carregar(id); /* enfeites: tema da loja */
   await carregarCuponsPublicos();
   var s = LOJAS.find(function (x) { return Number(x.id) === Number(id); });
   if (!s && MODO_API) {
@@ -1514,19 +1490,20 @@ async function openStore(id) {
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
   var reviewsHtml = s.reviewsList && s.reviewsList.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2">Avaliações dos clientes</h2>' + s.reviewsList.slice(0,8).map(function(a){return '<article class="card stack"><div style="color:#f5a623">'+'★'.repeat(Math.max(1,Math.min(5,Number(a.nota)||0)))+'</div>'+(a.cliente_nome?'<b class="small">'+esc(a.cliente_nome)+'</b>':'')+(a.comentario?'<div class="small">'+esc(a.comentario)+'</div>':'')+'<div class="xs muted">'+esc(String(a.criado_em||'').slice(0,10))+'</div>'+(a.resposta_loja?'<div class="notice"><b>Resposta da loja</b><div class="small">'+esc(a.resposta_loja)+'</div></div>':'')+'</article>';}).join('')+'</section>' : '';
 
-  var h = '<div style="padding:20px 16px 16px">' +
-      '<div class="row" style="align-items:flex-start">' + marcaDaLoja(s, 'marca lg') +
-        '<div class="grow">' +
-          '<h1 class="h1">' + esc(s.name) + '</h1>' +
-          '<div class="meta">' + esc(s.category || '') + ' - ' + esc(s.bairro || '') + '</div>' +
-          '<div class="tags"><span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto' : 'Fechado') + '</span>' + (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') + '</div>' +
-        '</div>' +
-        '<button class="fav-btn ' + (fav ? 'on' : '') + '" data-store="' + s.id + '" onclick="toggleFav(' + s.id + ', event)" aria-label="Favoritar">' +
-          '<i class="fa-' + (fav ? 'solid' : 'regular') + ' fa-heart"></i>' +
-        '</button>' +
+  var capaLoja = s.capa ? midia(s.capa) : '';
+/* ===== INÍCIO: Capa da loja (faixa 3:1) ===== */
+  var h = '<div class="store-hero-cover">' +
+      (capaLoja ? '<div class="capa-faixa" role="img" aria-label="Capa da loja" style="background-image:url(&quot;' + esc(capaLoja) + '&quot;)"></div>' : '') +
+/* ===== FIM: Capa da loja (faixa 3:1) ===== */
+      '<div class="row between" style="align-items:flex-start">' + marcaDaLoja(s, 'marca lg') +
+        '<button class="fav-btn ' + (fav ? 'on' : '') + '" data-store="' + s.id + '" onclick="toggleFav(' + s.id + ', event)" aria-label="Favoritar"><i class="fa-' + (fav ? 'solid' : 'regular') + ' fa-heart"></i></button>' +
       '</div>' +
-      '<div class="info">' + info.map(function (i) { return '<div><span>' + esc(i[0]) + '</span><b>' + esc(i[1]) + '</b></div>'; }).join('') + '</div>' +
+      '<h1 class="h1">' + esc(s.name) + '</h1>' +
+      '<div class="meta">' + esc(s.category || '') + ' - ' + esc(s.bairro || '') + '</div>' +
+      '<div class="store-cover-badges"><span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto' : 'Fechado') + '</span>' + (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') + '</div>' +
+      '<div class="store-cover-meta">' + info.map(function (i) { return '<span><small>' + esc(i[0]) + '</small> <b>' + esc(i[1]) + '</b></span>'; }).join('') + '</div>' +
     '</div>';
+
 
   if (s.type === 'produtos') {
     var secoes = (s.sections || []).filter(function (x) { return (x.items || []).length; });
@@ -1576,10 +1553,11 @@ async function openStore(id) {
   h += cuponsHtml + reviewsHtml;
   $('s-body').innerHTML = h;
   $('s-body').scrollTop = 0;
+  try { document.dispatchEvent(new CustomEvent('tt:store-open',{detail:{id:Number(s.id)}})); } catch (_) {}
   $('store-ov').classList.remove('hidden');
   updateCart();
 }
-function closeStore() { $('store-ov').classList.add('hidden'); updateCart(); }
+function closeStore() { $('store-ov').classList.add('hidden'); updateCart(); if (window.TremEnfeites) TremEnfeites.carregar(); /* enfeites: volta ao tema geral */ }
 function goSection(i) { var el = $('sec-' + i); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function pickService(id) {
   svc = (active.services || []).find(function (v) { return v.id === id; }) || null;
@@ -1899,5 +1877,14 @@ async function renderOrders() {
 
 
 <script src="trem-index-extras.js"></script>
+<!-- ===== INÍCIO: CSS da capa 3:1 ===== -->
+<style>
+.store-hero-cover{box-sizing:border-box;width:100%;max-width:720px;margin-left:auto;margin-right:auto;height:auto!important;min-height:0!important;overflow:hidden;background-image:linear-gradient(180deg,#2b2b2b,#141414)!important}
+.store-hero-cover .capa-faixa{display:block;align-self:stretch;width:100%;aspect-ratio:3/1;flex:none;border-radius:12px;margin-bottom:10px;background-size:cover;background-position:center;background-repeat:no-repeat}
+</style>
+<!-- ===== FIM: CSS da capa 3:1 ===== -->
+<!-- ===== INÍCIO: Degradê e enfeites ===== -->
+<script src="trem-enfeites.js"></script>
+<!-- ===== FIM: Degradê e enfeites ===== -->
 </body>
 </html>

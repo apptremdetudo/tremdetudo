@@ -2,8 +2,9 @@
    Incluir no gestor.html antes de </body>:  <script src="trem-gestor-extras.js"></script> */
 (function () {
   var PAC = { prof:'Profissional (serviços)', destaque_serv:'Destaque (serviços)', vitrine:'Vitrine', cheia:'Loja Cheia', vip:'Shopping VIP' };
-  var PAC_DESC = { prof:'Agenda de serviços, até 5 serviços cadastrados e horários para agendamento.', destaque_serv:'Serviços ilimitados e destaque na vitrine de serviços.', vitrine:'Catálogo de pedidos com até 15 produtos e 1 entregador cadastrado.', cheia:'Catálogo de pedidos com até 60 produtos e entregadores ilimitados.', vip:'Produtos e entregadores ilimitados, com destaque Shopping VIP.' };
+  var PAC_DESC = { prof:'Agenda de serviços, até 5 serviços cadastrados e horários para agendamento.', destaque_serv:'Serviços ilimitados e destaque na vitrine de serviços.', vitrine:'Catálogo de pedidos com até 10 produtos, sem entregador vinculado (usa o entregador parceiro do Trem de Tudo).', cheia:'Catálogo de pedidos com até 25 produtos e 1 entregador cadastrado.', vip:'Produtos e entregadores ilimitados, com destaque Shopping VIP.' }; /* texto anterior, com os limites atuais */
   var TIPO_PAC = { agenda:['prof','destaque_serv'], pedido:['vitrine','cheia','vip'] };
+  var CIDADE = 'Nova Serrana'; /* nome que aparece na opção "toda a cidade" */
   var LJ = [], conversa = 0, imgBanner = null, imgAviso = null, REP = null, bairrosFiltroMsg = 'todos', MS_RES=[], MS_CUPS=[], DV_EDIT_ID=0;
   var R = function (c) { return brl((Number(c) || 0) / 100); };
   var D = function (s) { return s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-'; };
@@ -25,9 +26,13 @@
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'tab-' + t[0]; s.className = 'stack hidden'; ref.parentNode.appendChild(s);
   });
-  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'fin', 'div', 'msg', 'qual', 'rep', 'auto'];
+  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'temas', 'acessos' /* novo */, 'cupons' /* novo */, 'fin', 'div', 'msg', 'qual', 'rep', 'auto'];
   window.trocarTab = function (t) {
     ABAS.forEach(function (x) { var e = $('tab-' + x); if (e) e.classList.toggle('hidden', x !== t); });
+    /* ===== INÍCIO: abas novas ===== */
+    if (t === 'acessos') carregarAcessos();
+    if (t === 'cupons') carregarCuponsGestor();
+    /* ===== FIM: abas novas ===== */
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     if (modoVitrine) return;
     ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, qual: pintarQualidade, rep: pintarRep, auto: pintarAuto })[t] && ({ fin: pintarFin, div: pintarDiv, msg: pintarMsg, qual: pintarQualidade, rep: pintarRep, auto: pintarAuto })[t]();
@@ -54,7 +59,7 @@
         '<div class="row"><input id="fx-meses" class="field" type="number" min="1" max="12" value="1" placeholder="Meses"><input id="fx-valor" class="field" inputmode="decimal" placeholder="Valor (vazio = tabela)"></div>' +
         '<input id="fx-obs" class="field" placeholder="Observação (ex: Pix recebido)">' +
         '<button class="btn btn-primary btn-block" onclick="fxPagar()">Ativar pacote</button>' +
-        '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="7" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
+        '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="30" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
       h += '<div class="card stack"><b>Valores e o que cada pacote oferece (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
         return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><label class="grow small" for="pr-' + k + '"><b>' + PAC[k] + '</b></label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div><div class="xs muted">' + PAC_DESC[k] + '</div><div class="xs muted">Cobrança mensal de referência; o campo de ativação permite registrar um valor diferente para negociar uma condição específica.</div></div>'; }).join('') +
         '<button class="btn btn-primary btn-block" onclick="fxPrecos()">Salvar valores</button></div>';
@@ -71,7 +76,7 @@
     var v = $('fx-valor').value.trim();
     await tremIr('/api/gestor/lojas/assinatura', { method: 'POST', body: { loja_id: +$('fx-loja').value, pacote: $('fx-pac').value, meses: +$('fx-meses').value || 1, obs: $('fx-obs').value, valor_centavos: v ? tremCentG(v) : undefined } });
     toast('Pacote ativado e loja avisada.'); pintarFin(); }); };
-  window.fxTeste = function () { go(async function () { var dias = Math.max(1, Math.min(60, Number(($('fx-dias') || {}).value) || 7)); await tremIr('/api/gestor/lojas/teste', { method: 'POST', body: { loja_id: +$('fx-loja').value, dias: dias } }); toast('Teste de ' + dias + ' dia(s) concedido.'); pintarFin(); }); };
+  window.fxTeste = function () { go(async function () { var dias = Math.max(1, Math.min(60, Number(($('fx-dias') || {}).value) || 30)); await tremIr('/api/gestor/lojas/teste', { method: 'POST', body: { loja_id: +$('fx-loja').value, dias: dias } }); toast('Teste de ' + dias + ' dia(s) concedido.'); pintarFin(); }); };
   window.fxPrecos = function () { go(async function () {
     for (var k in PAC) await tremIr('/api/gestor/precos', { method: 'POST', body: { chave: k, centavos: tremCentG($('pr-' + k).value) } });
     toast('Valores salvos.'); }); };
@@ -128,7 +133,6 @@
       h += '<div class="card"><b>No ar</b>' + (bn.length ? bn.map(function (b) {
         return '<div class="card stack" style="margin:10px 0"><div class="row between"><b class="small">' + esc(b.titulo) + '</b><span class="tag">' + esc(b.tipo) + '</span> <span class="tag ' + (b._vigente?'ok':'bad') + '">' + (b._vigente?'No ar':'Pausada/fora da validade') + '</span></div><div class="small"><i class="fa-solid fa-store"></i> Anunciante: <b>' + (b.loja_id ? '<a href="index.html?loja='+Number(b.loja_id)+'" target="_blank" rel="noopener" class="bold">'+esc(b.loja_nome||'Ver loja')+'</a>' : '<b>Trem de Tudo (geral)</b>') + '</div><div class="xs muted"><i class="fa-solid fa-location-dot"></i> Alcance: ' + esc(b.bairro_nome || 'Todos os bairros') + '</div>' + (b.texto ? '<div class="xs muted">' + esc(b.texto) + '</div>' : '') + '<div class="xs muted">' + (b.inicio ? 'De ' + D(b.inicio) : 'Imediato') + ' até ' + D(b.fim) + ' · Valor registrado: ' + R(b.valor_pago_centavos) + '</div>' +
           '<button class="btn btn-soft btn-xs" onclick="dvEditarBanner(' + b.id + ')"><i class="fa-solid fa-pen"></i> Editar</button> <button class="btn btn-soft btn-xs" onclick="dvAtivo(' + b.id + ',' + (b.ativo ? 0 : 1) + ')">' + (b.ativo ? 'Pausar' : 'Ativar') + '</button> <button class="btn btn-soft btn-xs" onclick="dvDel(' + b.id + ')" aria-label="Excluir"><i class="fa-solid fa-trash"></i></button></div>'; }).join('') : '<p class="small muted">Nenhuma propaganda.</p>') + '</div>';
-      h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-ticket"></i> Cupons</b><button class="gx-i" title="Informações sobre cupons" onclick="alert(\'Cupons aceitam validade, limite de usos, pedido mínimo, público de primeira compra, loja e bairro. O desconto é aplicado no total do pedido e não desconta a taxa de entrega.\')">i</button></div><input id="cp-codigo" class="field" maxlength="32" placeholder="Código (ex: BEMVINDO)"><input id="cp-titulo" class="field" maxlength="80" placeholder="Nome do cupom"><div class="row"><select id="cp-tipo" class="field"><option value="valor">Desconto em reais</option><option value="percentual">Desconto percentual</option></select><input id="cp-valor" class="field" type="number" min="1" step="0.01" placeholder="Valor / %"></div><div class="row"><input id="cp-max" class="field" type="number" step="0.01" placeholder="Teto (R$; opcional)"><input id="cp-min" class="field" type="number" step="0.01" placeholder="Pedido mínimo (R$)"></div><div class="row"><input id="cp-total" class="field" type="number" min="0" placeholder="Usos totais (0 = sem limite)"><input id="cp-user" class="field" type="number" min="1" value="1" placeholder="Por cliente"></div><select id="cp-loja" class="field"><option value="">Todas as lojas</option>'+optLojas()+'</select><select id="cp-bairro" class="field">'+optBairros(true)+'</select><select id="cp-publico" class="field"><option value="todos">Todos os clientes</option><option value="novos">Primeira compra</option></select><div class="row"><label class="small grow">Início<input id="cp-ini" class="field" type="date"></label><label class="small grow">Fim<input id="cp-fim" class="field" type="date"></label></div><button class="btn btn-primary btn-block" onclick="cpCriar()">Criar cupom</button>'+(cups.length?cups.map(function(c){window.__cupsG=window.__cupsG||{};window.__cupsG[c.id]=c;return '<div class="row between sep"><div><b>'+esc(c.codigo)+'</b> · '+esc(c.titulo)+'<div class="xs muted">'+(c.tipo==='percentual'?c.valor+'%':R(c.valor))+' · '+c.usados+'/'+(c.limite_total||'∞')+' usos'+(c.loja_nome?' · '+esc(c.loja_nome):'')+(c.bairro_nome?' · '+esc(c.bairro_nome):'')+' · '+(c.ativo?'ativo':'pausado')+'</div></div><span class="row" style="gap:6px;flex:none"><button class="btn btn-soft btn-xs" onclick="cpEditar('+c.id+')"><i class="fa-solid fa-pen"></i> Editar</button><button class="btn btn-soft btn-xs" onclick="cpAtivo('+c.id+','+(c.ativo?0:1)+')">'+(c.ativo?'Pausar':'Ativar')+'</button></span></div>';}).join(''):'<p class="xs muted">Nenhum cupom cadastrado.</p>')+'</div>';
       h += '<div class="card stack"><div class="row between"><b><i class="fa-solid fa-bell"></i> Enviar notificação Push</b><button class="gx-i" title="Ajuda sobre Push" onclick="alert(\'Escolha um público. O sistema envia apenas para dispositivos que ativaram Push e escolheram receber esse tipo de aviso. Promoções têm limite de 3 por pessoa a cada 24 horas. O resultado mostra envios aceitos pelo serviço de Push; a exibição depende das permissões do dispositivo.\')">i</button></div>' +
         '<select id="av-dest" class="field" onchange="$(\'av-loja\').classList.toggle(\'hidden\',this.value!==\'loja\')"><option value="clientes">Clientes</option><option value="lojas">Lojas</option><option value="entregadores">Entregadores</option><option value="todos">Geral — todos os perfis</option><option value="loja">Uma loja específica</option></select>' +
         '<select id="av-loja" class="field hidden">' + optLojas() + '</select>' +
@@ -136,8 +140,7 @@
         '<input id="av-exp" class="field" type="date" aria-label="Expira em">' +
         '<label class="btn btn-soft btn-block"><i class="fa-solid fa-image"></i> Imagem<input type="file" accept="image/*" hidden onchange="dvImgAviso(event)"></label><div id="dv-a-prev"></div>' +
         '<button class="btn btn-primary btn-block" onclick="dvCriarAviso()">Enviar Push agora</button><div id="av-resultado" class="xs muted" aria-live="polite"></div>' +
-        '<div class="sep"><b class="small">Inscrições ativas</b><div class="xs muted">'+(pushSum.inscricoes||[]).map(function(x){return esc(x.papel)+': '+x.n}).join(' · ')+'</div><button class="btn btn-ghost btn-xs" onclick="dvPushAtualizar()">Atualizar diagnóstico</button></div>'+
-        ((pushSum.ultimos||[]).length?'<div class="sep"><b class="small">Últimos resultados Push</b>'+(pushSum.ultimos||[]).slice(0,8).map(function(x){return '<div class="row between sep"><span class="xs">'+esc(x.papel)+' · '+esc(x.evento)+' · '+esc(x.titulo||'')+'</span><span class="tag '+(x.resultado==='enviada'?'ok':x.resultado==='falhou'?'bad':'')+'">'+esc(x.resultado)+(x.status_http?' · HTTP '+x.status_http:'')+'</span></div>';}).join('')+'</div>':'')+
+        '<details class="sep"><summary class="small" style="cursor:pointer;font-weight:700">Inscrições ativas e últimos resultados Push</summary><div class="xs muted" style="padding:8px 0">'+(pushSum.inscricoes||[]).map(function(x){return esc(x.papel)+': '+x.n}).join(' · ')+'</div><button class="btn btn-ghost btn-xs" onclick="dvPushAtualizar()">Atualizar diagnóstico</button>'+((pushSum.ultimos||[]).length?(pushSum.ultimos||[]).slice(0,8).map(function(x){return '<div class="row between sep"><span class="xs">'+esc(x.papel)+' · '+esc(x.evento)+' · '+esc(x.titulo||'')+'</span><span class="tag '+(x.resultado==='enviada'?'ok':x.resultado==='falhou'?'bad':'')+'">'+esc(x.resultado)+(x.status_http?' · HTTP '+x.status_http:'')+'</span></div>';}).join(''):'<p class="xs muted">Ainda não há resultados Push.</p>')+'</details>'+
         (av.filter(function (a) { return a.ativo; }).map(function (a) { return '<div class="row between sep"><span class="small">' + esc(a.titulo || a.texto || 'Imagem') + ' <span class="tag">' + a.destino + '</span></span><button class="btn btn-soft btn-xs" onclick="dvDelAviso(' + a.id + ')">Retirar</button></div>'; }).join('')) + '</div>';
       box.innerHTML = h;
     });
@@ -188,7 +191,7 @@
         '<label class="small">Filtrar conversas por bairro<select id="ms-filtro-bairro" class="field" onchange="msFiltrarBairro(this.value)">' + optBairros(true).replace('value="todos"', 'value="todos"' + (bairrosFiltroMsg === 'todos' ? ' selected' : '')).replace(/value="(\d+)"/g, function (m, id) { return m + (bairrosFiltroMsg === id ? ' selected' : ''); }) + '</select></label>' +
         (conversa ? th : '<h3 class="h2 gx-section-title">Em aberto (' + abertas.length + ')</h3><div class="stack">' + (abertas.length ? abertas.map(cardConversa).join('') : '<p class="small muted">Nenhuma conversa em aberto neste filtro.</p>') + '</div>') +
         '<details class="card"><summary><b>Finalizadas (' + fechadas.length + ')</b></summary><div class="stack" style="margin-top:10px">' + (fechadas.length ? fechadas.map(cardConversa).join('') : '<p class="small muted">Ainda não há conversas finalizadas.</p>') + '</div></details>' +
-        '<div class="card stack"><b>Enviar comunicado por bairro</b><p class="xs muted">A mensagem individual acima responde a uma loja. Este envio coletivo alcança somente as lojas ativas do bairro escolhido.</p><select id="ms-bairro" class="field">' + optBairros(false) + '</select><textarea id="ms-txt-bairro" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Mensagem para as lojas deste bairro"></textarea><button class="btn btn-soft btn-block" onclick="msEnviarBairro()">Enviar para o bairro</button></div></div>';
+        '<div class="card stack"><b>Enviar comunicado</b><p class="xs muted">A mensagem individual acima responde a uma loja. Este envio coletivo alcança as lojas ativas do bairro escolhido ou da cidade toda.</p><select id="ms-bairro" class="field">' + optBairros(false).replace('</option>', '</option><option value="todas">Toda a cidade (' + CIDADE + ')</option>') + '</select><textarea id="ms-txt-bairro" class="field" style="height:80px;padding:12px" maxlength="500" placeholder="Mensagem para as lojas"></textarea><button class="btn btn-soft btn-block" onclick="msEnviarBairro()">Enviar comunicado</button></div></div>';
       var c = $('gx-chat'); if (c) c.scrollTop = c.scrollHeight;
     });
   }
@@ -203,11 +206,14 @@
     toast('Mensagem enviada.'); pintarMsg(); }); };
   window.msEnviarBairro = function () { go(async function () {
     var bairro = $('ms-bairro').value, texto = $('ms-txt-bairro').value.trim();
-    if (!bairro) return toast('Escolha o bairro.');
+/* ===== INÍCIO: Envio por bairro ou cidade toda ===== */
+    if (!bairro) return toast('Escolha o bairro ou a cidade toda.');
     if (!texto) return toast('Escreva a mensagem.');
-    if (!confirm('Enviar esta mensagem a todas as lojas ativas do bairro selecionado?')) return;
-    var r = await tremIr('/api/gestor/mensagens', { method:'POST', body:{ loja_id:'bairro', bairro_id:+bairro, texto:texto } });
+    var cidade = bairro === 'todas';
+    if (!confirm('Enviar esta mensagem a todas as lojas ativas ' + (cidade ? 'de ' + CIDADE : 'do bairro selecionado') + '?')) return;
+    var r = await tremIr('/api/gestor/mensagens', { method:'POST', body: cidade ? { loja_id:'todas', texto:texto } : { loja_id:'bairro', bairro_id:+bairro, texto:texto } });
     toast('Mensagem enviada para ' + (r.enviadas || 0) + ' loja(s).'); pintarMsg();
+/* ===== FIM: Envio por bairro ou cidade toda ===== */
   }); };
   window.msFinalizar = function (id) { if (!confirm('Finalizar esta conversa? Ela ficará arquivada e poderá ser aberta novamente.')) return;
     go(async function () { await tremIr('/api/gestor/mensagens/finalizar', { method:'POST', body:{ loja_id:id } }); conversa = 0; toast('Conversa finalizada.'); pintarMsg(); }); };

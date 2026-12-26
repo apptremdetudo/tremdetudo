@@ -48,7 +48,7 @@
 
   function trocar() {
     aberta = true;
-    janela('Crie uma nova senha', 'Digite novamente o código recebido por e-mail e a nova senha.', [['c', 'Código do e-mail', 'text'], ['a', 'Nova senha (mín. 6)', 'password'], ['b', 'Repita a nova senha', 'password']], 'Salvar senha', async function (v, o) {
+    janela('Crie uma nova senha', 'Digite novamente o código recebido (e-mail ou WhatsApp) e a nova senha.', [['c', 'Código recebido', 'text'] /* também vale o código enviado pelo WhatsApp */, ['a', 'Nova senha (mín. 6)', 'password'], ['b', 'Repita a nova senha', 'password']], 'Salvar senha', async function (v, o) {
       if (v.a !== v.b) throw new Error('As senhas não são iguais.');
       await post('/api/senha/nova', { codigo: v.c, senha_nova: v.a });
       gravar(TROCA, ''); o.remove(); aberta = false; alert('Senha alterada.');

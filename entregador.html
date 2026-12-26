@@ -409,7 +409,9 @@
       document.getElementById('bloco-entrar').classList.remove('hidden');
       return;
     }
+    document.getElementById('bloco-entrar').classList.add('hidden');
     await carregarTudo();
+    if (USUARIO && api.temToken()) document.getElementById('bloco-entrar').classList.add('hidden');
   });
 
   async function conferirPapel() {
@@ -1103,5 +1105,8 @@
   document.addEventListener('visibilitychange', enviar);
 })();
 </script>
+<!-- ===== INÍCIO: Degradê e enfeites ===== -->
+<script src="trem-enfeites.js"></script>
+<!-- ===== FIM: Degradê e enfeites ===== -->
 </body>
 </html>

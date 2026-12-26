@@ -41,37 +41,25 @@
     caixa = document.createElement('div'); caixa.id = 'tc-lista'; caixa.onclick = clicar; return caixa;
   }
 
-  function painelGestor() {
-    var o = document.createElement('div');
-    o.style.cssText = 'position:fixed;inset:0;z-index:9600;background:var(--bg,#fff);color:var(--ink,#111);overflow:auto;padding:16px';
-    o.innerHTML = '<div style="max-width:520px;margin:auto"><button class="btn btn-soft btn-sm" data-x>Fechar</button><h2 class="h2">Trocar senha</h2>' +
-      '<select class="field" id="ts-app"><option value="cliente">Cliente</option><option value="entregador">Entregador</option></select>' +
-      '<input class="field" id="ts-wa" type="tel" placeholder="WhatsApp com DDD"><input class="field" id="ts-senha" type="text" placeholder="Nova senha (mín. 6)">' +
-      '<button class="btn btn-primary btn-block" data-s>Salvar senha</button><h2 class="h2">Cupons</h2></div>';
-    document.body.appendChild(o);
-    o.firstChild.appendChild(novaCaixa()); carregar();
-    o.querySelector('[data-x]').onclick = function () { o.remove(); };
-    o.querySelector('[data-s]').onclick = async function () {
-      var v = function (i) { return o.querySelector(i).value; };
-      try { var d = await ir('/api/senha/gestor', { app: v('#ts-app'), whatsapp: v('#ts-wa'), senha_nova: v('#ts-senha') }); alert('Senha de ' + d.nome + ' alterada.'); }
-      catch (e) { alert(e.message); }
-    };
+  function painelGestor() { window.location.href = 'senha-gestor.html'; }
+  function criarAtalhoGestor() {
+    if (document.getElementById('tc-abrir')) return;
+    var b=document.createElement('a');b.id='tc-abrir';b.href='senha-gestor.html';b.textContent='🔑 Senhas e cupons';
+    b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:900;background:#00A844;color:#fff;border:0;border-radius:20px;padding:12px 16px;font-weight:700;text-decoration:none';
+    document.body.appendChild(b);
   }
-
+  if (gestor) {
+    document.addEventListener('DOMContentLoaded',function(){if(window.api&&api.temToken&&api.temToken())criarAtalhoGestor();});
+    window.addEventListener('tt:gestor-login',criarAtalhoGestor);
+    return;
+  }
   var visivel = false;
   setInterval(function () {
     if (!window.api || !api.temToken()) return;
-    if (gestor) {
-      if (document.getElementById('tc-abrir')) return;
-      var b = document.createElement('button');
-      b.id = 'tc-abrir'; b.textContent = '🔑 Senhas e cupons'; b.onclick = painelGestor;
-      b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:900;background:#00A844;color:#fff;border:0;border-radius:20px;padding:12px 16px;font-weight:700';
-      document.body.appendChild(b); return;
-    }
     var aba = document.getElementById('tab-cupons'); if (!aba) return;
     if (!document.getElementById('tc-lista')) aba.appendChild(novaCaixa());
     if (!aba.dataset.tc) {
-      aba.dataset.tc = 1; // atualiza a lista depois de criar um cupom
+      aba.dataset.tc = 1;
       aba.addEventListener('click', function (ev) { if (!ev.target.closest('#tc-lista') && ev.target.closest('button')) setTimeout(carregar, 1500); });
     }
     var agora = !aba.classList.contains('hidden');
