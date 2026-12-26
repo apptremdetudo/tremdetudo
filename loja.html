@@ -37,6 +37,7 @@
 <style>.compact-expand{padding:0;gap:0;overflow:hidden}.compact-expand>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:15px 16px;font-weight:750}.compact-expand>summary::-webkit-details-marker{display:none}.compact-expand>summary span{display:flex;align-items:center;gap:9px}.compact-expand>summary span i{color:var(--brand)}.compact-expand .expand-chevron{font-size:13px;color:var(--muted);transition:transform .18s ease}.compact-expand[open] .expand-chevron{transform:rotate(180deg)}.compact-expand .expand-body{display:grid;gap:12px;padding:0 16px 16px}</style>
 <style>
 .produto-editor{gap:18px!important}.produto-editor-intro{margin:-8px 0 0;max-width:760px}.produto-editor-layout{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:start}.produto-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.produto-field{display:grid;gap:6px;min-width:0}.produto-field>label,.produto-section-title{font-size:13px;font-weight:750;color:var(--ink)}.produto-field .hint{font-size:11px;line-height:1.4;color:var(--muted)}.produto-editor .field{min-width:0}.produto-editor textarea.field{min-height:132px!important;height:132px!important;resize:vertical}.produto-span-all{grid-column:1/-1}.produto-subsection{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--line)}.produto-editor .photo-box{width:100%;min-height:108px}.produto-check{display:flex;align-items:center;gap:9px;min-height:44px;font-size:13px;font-weight:650}.produto-check input{width:18px;height:18px;accent-color:var(--brand)}.produto-editor-actions{display:flex;gap:10px;align-items:center}.produto-stock-wrap[hidden],.produto-unit-custom[hidden]{display:none!important}
+.produto-editor>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer}.produto-editor>summary::-webkit-details-marker{display:none}.produto-editor-summary-icon{color:var(--muted);transition:transform .18s ease}.produto-editor[open] .produto-editor-summary-icon{transform:rotate(180deg)}.produto-editor-body{display:grid;gap:18px}
 @media(max-width:680px){.produto-editor-layout{grid-template-columns:1fr;gap:12px}.produto-editor-layout>.produto-photo{width:100%!important}.produto-editor-layout .photo-box{min-height:78px}.produto-editor-fields{grid-template-columns:1fr;gap:13px}.produto-span-all{grid-column:auto}.produto-editor textarea.field{min-height:145px!important;height:145px!important}.produto-editor-actions{display:grid;grid-template-columns:1fr}.produto-editor-actions .btn{width:100%}}
 </style>
 </head>
@@ -127,9 +128,10 @@
 
       <!-- CATALOGO -->
       <section id="tab-catalogo" class="stack hidden">
-        <div class="card stack produto-editor">
-          <h2 class="h2" id="titulo-item">Novo item</h2>
-          <p class="small muted produto-editor-intro">Preencha uma ficha por item vendido. Se mudar o tamanho, sabor ou apresentação, cadastre outro item para manter preço, código e estoque separados.</p>
+        <details class="card stack produto-editor" id="form-item" open>
+          <summary class="produto-editor-summary"><h2 class="h2" id="titulo-item">Novo item</h2><i class="fa-solid fa-chevron-down produto-editor-summary-icon" aria-hidden="true"></i></summary>
+          <div class="produto-editor-body">
+          <p class="small muted produto-editor-intro">Cadastre o produto uma vez e informe tamanhos, cores, sabores ou modelos como opções. Use “Copiar” na lista para criar outro item aproveitando os dados de um cadastro existente.</p>
           <div class="produto-editor-layout">
             <div class="produto-photo">
               <input type="file" id="foto-input" accept="image/*" class="hidden" onchange="escolherFoto(event)">
@@ -142,7 +144,14 @@
               <div class="produto-field produto-span-all"><label for="p-desc">Descrição</label><textarea id="p-desc" class="field" rows="5" maxlength="300" placeholder="Descreva o que o cliente recebe: material, sabor, conteúdo, medidas ou detalhes importantes."></textarea><span class="hint">Uma descrição clara ajuda o cliente a escolher o item certo. Até 300 caracteres.</span></div>
               <div class="produto-field"><label for="p-preco">Preço de venda (R$) <span class="muted">*</span></label><input id="p-preco" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div>
               <div class="produto-field"><label for="p-unidade">Unidade de venda</label><select id="p-unidade" class="field" aria-label="Unidade de medida"></select><input id="p-unidade-outra" class="field produto-unit-custom" maxlength="12" placeholder="Informe a unidade" hidden></div>
-              <div class="produto-field produto-span-all"><label for="p-sku">SKU / código interno <span class="muted">(opcional)</span></label><input id="p-sku" class="field" maxlength="60" placeholder="Ex.: CAM-PT-M-001"><span class="hint">Use um código único para localizar este tamanho e apresentação no estoque.</span></div>
+              <div class="produto-field produto-span-all"><label for="p-sku">SKU / código interno <span class="muted">(opcional)</span></label><input id="p-sku" class="field" maxlength="60" placeholder="Ex.: CAM-PT-M-001"><span class="hint">Use um código único para localizar este item no estoque.</span></div>
+              <div class="produto-subsection produto-span-all">
+                <div class="produto-section-title">Tamanhos e opções <span class="muted" style="font-weight:500">(opcional)</span></div>
+                <div class="produto-editor-fields">
+                  <div class="produto-field"><label for="p-variacao-nome">Nome da opção</label><input id="p-variacao-nome" class="field" maxlength="24" placeholder="Ex.: Tamanho, Cor, Sabor"></div>
+                  <div class="produto-field"><label for="p-variacoes">Opções disponíveis</label><input id="p-variacoes" class="field" maxlength="600" placeholder="Ex.: Pequena, Média, Grande"><span class="hint">Separe por vírgula. O cliente escolhe uma opção ao adicionar à sacola. As opções usam o preço e o estoque deste item.</span></div>
+                </div>
+              </div>
               <div class="produto-subsection produto-span-all">
                 <div class="produto-section-title">Estoque</div>
                 <label class="produto-check"><input type="checkbox" id="p-controla-estoque" onchange="alternarEstoqueProduto(false)"> Controlar quantidade disponível</label>
@@ -159,7 +168,8 @@
             <button class="btn btn-ghost btn-sm hidden" id="btn-cancelar-item" onclick="limparFormItem()">Cancelar edicao</button>
             <button class="btn btn-primary btn-block grow" id="btn-salvar-item" onclick="salvarProduto()">Salvar no catalogo</button>
           </div>
-        </div>
+          </div>
+        </details>
         <h2 class="h2" style="margin-top:8px">Itens no ar</h2>
         <div class="card" id="lista-produtos"></div>
       </section>
@@ -333,7 +343,7 @@ async function tremIr(caminho, opcoes) {
 /* ---------- estado ---------- */
 var LOJA = null, USUARIO = null;
 var PEDIDOS = [], PRODUTOS = [], AGENDA = [], SERVICOS = [], EQUIPE = [];
-var tab = 'pedidos', fotoPronta = null, veiculo = 'moto', modoVitrine = false;
+var tab = 'pedidos', fotoPronta = null, fotoCopia = null, veiculo = 'moto', modoVitrine = false;
 var editandoProduto = null, editandoServico = null;
 
 var VITRINE = {
@@ -880,6 +890,7 @@ function htmlUnidades(id, valor) {
 function lerUnidade(id) { var s = $(id); return s && s.value === 'outra' ? (($(id + '-outra') || {}).value || '').trim() : (s ? s.value : 'un'); }
 function ligarUnidade(id) { var s = $(id), x = $(id + '-outra'); if (s && x) { var muda=function(){x.hidden=s.value!=='outra';x.style.display=s.value==='outra'?'':'none';}; if(!s.dataset.ligada){s.dataset.ligada='1';s.addEventListener('change',muda);} muda(); } }
 function alternarEstoqueProduto(edicao) { var ck=$(edicao?'ep-controla':'p-controla-estoque'),wrap=$(edicao?'ep-estoque-wrap':'p-estoque-wrap');if(wrap)wrap.hidden=!(ck&&ck.checked); }
+function montarVariacoes(prefixo) { var nome=(($(prefixo+'-variacao-nome')||{}).value||'').trim(), texto=(($(prefixo+'-variacoes')||{}).value||'').trim();if(!texto)return [];var vals=texto.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,30);return vals.map(function(v){return nome?nome+': '+v:v}); }
 function iniciarUnidadeNova() { var s = $('p-unidade'); if (s && !s.options.length) s.innerHTML = UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra">Outra unidade…</option>'; }
 async function carregarProdutos() {
   if (modoVitrine) { pintarProdutos(); return; }
@@ -907,6 +918,7 @@ function pintarProdutos() {
         '<div class="produto-field"><label for="ep-preco">Preço de venda (R$)</label><input class="field" id="ep-preco" type="number" min="0" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '"></div>' +
         '<div class="produto-field"><label for="ep-unidade">Unidade de venda</label>' + htmlUnidades('ep-unidade', it.unidade || 'un') + '</div>' +
         '<div class="produto-field produto-span-all"><label for="ep-sku">SKU / código interno <span class="muted">(opcional)</span></label><input class="field" id="ep-sku" maxlength="60" value="' + esc(it.sku || '') + '" placeholder="Ex.: CAM-PT-M-001"></div>' +
+        (function(){var vs=[];try{vs=JSON.parse(it.variacoes_json||'[]')}catch(_){}var label='',vals=vs;if(vs.length&&String(vs[0]).indexOf(': ')>0){label=String(vs[0]).split(': ')[0];vals=vs.map(function(v){return String(v).slice(label.length+2)})}return '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Tamanhos e opções <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-editor-fields"><div class="produto-field"><label for="ep-variacao-nome">Nome da opção</label><input id="ep-variacao-nome" class="field" maxlength="24" value="'+esc(label)+'" placeholder="Ex.: Tamanho, Cor, Sabor"></div><div class="produto-field"><label for="ep-variacoes">Opções disponíveis</label><input id="ep-variacoes" class="field" maxlength="600" value="'+esc(vals.join(', '))+'" placeholder="Ex.: Pequena, Média, Grande"><span class="hint">Separe por vírgula. O cliente escolhe uma opção. As opções usam o preço e estoque deste item.</span></div></div></div>'})() +
         '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Estoque</div><label class="produto-check"><input type="checkbox" id="ep-controla" onchange="alternarEstoqueProduto(true)" ' + (it.controla_estoque?'checked':'') + '> Controlar quantidade disponível</label><div class="produto-field produto-stock-wrap" id="ep-estoque-wrap" ' + (it.controla_estoque?'':'hidden') + '><label for="ep-estoque">Quantidade em estoque</label><input class="field" id="ep-estoque" type="number" min="0" step="1" inputmode="numeric" value="' + (it.estoque||0) + '"></div></div>' +
         '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Adicionais <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-field"><label for="ep-adicionais">Opções que o cliente pode acrescentar</label><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Ex.: queijo, bacon"><span class="hint">Separe por vírgula. Cadastre tamanho ou apresentação como outro item.</span></div></div>' +
         '</div>' +
@@ -923,6 +935,7 @@ function pintarProdutos() {
       '<div class="xs muted">Unidade: ' + esc(it.unidade || 'un') + (it.sku ? ' · SKU: ' + esc(it.sku) : '') + (it.descricao ? ' · ' + esc(it.descricao) : '') + (it.controla_estoque ? ' · estoque: '+(it.estoque||0) : '') + (ativo ? '' : ' - pausado') + '</div>' +
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarProduto(' + it.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
+        '<button class="btn btn-soft btn-xs" onclick="copiarProduto(' + it.id + ')"><i class="fa-solid fa-copy"></i> Copiar</button>' +
         '<button class="btn btn-soft btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
         '<button class="btn btn-perigo btn-xs" onclick="excluirProduto(' + it.id + ')"><i class="fa-solid fa-trash"></i> Excluir</button>' +
       '</div></div>' +
@@ -932,6 +945,18 @@ function pintarProdutos() {
 }
 
 function editarProduto(id) { editandoProduto = id; pintarProdutos(); ligarUnidade('ep-unidade'); alternarEstoqueProduto(true); }
+function preencherVariacoes(prefixo, variacoes) { var label='', vals=variacoes||[]; if(vals.length&&String(vals[0]).indexOf(': ')>0){label=String(vals[0]).split(': ')[0];vals=vals.map(function(v){return String(v).slice(label.length+2)})} var n=$(prefixo+'-variacao-nome'),v=$(prefixo+'-variacoes');if(n)n.value=label;if(v)v.value=vals.join(', '); }
+function copiarProduto(id) {
+  var it=PRODUTOS.find(function(x){return Number(x.id)===Number(id)});if(!it)return;
+  editandoProduto=null;fotoPronta=null;limparFormItem();
+  $('p-nome').value=it.nome||'';$('p-desc').value=it.descricao||'';$('p-preco').value=tremReais(it.preco_centavos).toFixed(2);$('p-sku').value='';
+  var un=UNIDADES_CATALOGO.some(function(x){return x[0]===it.unidade})?it.unidade:'outra';$('p-unidade').value=un;if(un==='outra')$('p-unidade-outra').value=it.unidade||'';ligarUnidade('p-unidade');
+  $('p-controla-estoque').checked=!!it.controla_estoque;$('p-estoque').value=it.controla_estoque?(it.estoque||0):'';alternarEstoqueProduto(false);
+  try{$('p-adicionais').value=JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){$('p-adicionais').value=''}
+  var vs=[];try{vs=JSON.parse(it.variacoes_json||'[]')}catch(_){}preencherVariacoes('p',vs);
+  fotoCopia=it.foto||null;var caixa=$('photo');if(fotoCopia){caixa.classList.add('has-photo');caixa.innerHTML='<img src="'+midia(fotoCopia)+'" alt="Prévia">';$('foto-info').textContent='Foto copiada do item original.'}
+  $('titulo-item').textContent='Copiar item';$('btn-salvar-item').textContent='Salvar como novo item';$('btn-cancelar-item').classList.remove('hidden');$('form-item').open=true;$('p-nome').focus();window.scrollTo({top:$('titulo-item').getBoundingClientRect().top+window.scrollY-20,behavior:'smooth'});
+}
 function limparFormItem() {
   editandoProduto = null;
   if ($('p-nome')) $('p-nome').value = '';
@@ -943,14 +968,18 @@ function limparFormItem() {
   if ($('p-estoque')) $('p-estoque').value = '';
   if ($('p-estoque-wrap')) $('p-estoque-wrap').hidden = true;
   if ($('p-adicionais')) $('p-adicionais').value = '';
+  if ($('p-variacao-nome')) $('p-variacao-nome').value = '';
+  if ($('p-variacoes')) $('p-variacoes').value = '';
   ligarUnidade('p-unidade');
   fotoPronta = null;
+  fotoCopia = null;
   var caixa = $('photo');
   if (caixa) { caixa.classList.remove('has-photo'); caixa.innerHTML = '<i class="fa-solid fa-camera"></i><span>Toque para enviar</span>'; }
   if ($('foto-info')) $('foto-info').textContent = '';
   if ($('titulo-item')) $('titulo-item').textContent = 'Novo item';
   if ($('btn-salvar-item')) $('btn-salvar-item').textContent = 'Salvar no catalogo';
   var bc = $('btn-cancelar-item'); if (bc) bc.classList.add('hidden');
+  if ($('form-item')) $('form-item').open = false;
   pintarProdutos();
 }
 
@@ -964,9 +993,10 @@ async function salvarEdicaoProduto(id) {
   if (!nome) return toast('Informe o nome do item.');
   if (!$('ep-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
   if (!unidade) return toast('Informe a unidade de venda.');
+  variacoesAtuais=montarVariacoes('ep');
   if (modoVitrine) {
     var it = PRODUTOS.find(function (x) { return x.id === id; });
-    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.sku = sku; it.descricao = (($('ep-desc') || {}).value || '').trim(); }
+    if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.sku = sku; it.descricao = (($('ep-desc') || {}).value || '').trim();it.variacoes_json=JSON.stringify(variacoesAtuais);it.adicionais_json=JSON.stringify((($('ep-adicionais').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean))); }
     editandoProduto = null; pintarProdutos(); return toast('Item atualizado (vitrine).');
   }
   try {
@@ -1033,7 +1063,7 @@ async function salvarProduto() {
   if (!$('p-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
   if (!unidade) return toast('Informe a unidade de medida.');
 
-  var foto = null;
+  var foto = fotoCopia || null;
   if (fotoPronta) {
     if (modoVitrine) { foto = fotoPronta.url; }
     else {
@@ -1045,10 +1075,10 @@ async function salvarProduto() {
   }
 
   if (modoVitrine) {
-    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, ativo: 1 });
+    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, variacoes_json:JSON.stringify(montarVariacoes('p')), adicionais_json:JSON.stringify((($('p-adicionais').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean))), ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, adicionais:$('p-adicionais').value } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:montarVariacoes('p'), adicionais:$('p-adicionais').value } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }
