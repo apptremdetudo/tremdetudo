@@ -38,7 +38,8 @@
 <style>
 .produto-editor{gap:18px!important}.produto-editor-intro{margin:-8px 0 0;max-width:760px}.produto-editor-layout{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:start}.produto-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.produto-field{display:grid;gap:6px;min-width:0}.produto-field>label,.produto-section-title{font-size:13px;font-weight:750;color:var(--ink)}.produto-field .hint{font-size:11px;line-height:1.4;color:var(--muted)}.produto-editor .field{min-width:0}.produto-editor textarea.field{min-height:132px!important;height:132px!important;resize:vertical}.produto-span-all{grid-column:1/-1}.produto-subsection{display:grid;gap:12px;padding-top:14px;border-top:1px solid var(--line)}.produto-editor .photo-box{width:100%;min-height:108px}.produto-check{display:flex;align-items:center;gap:9px;min-height:44px;font-size:13px;font-weight:650}.produto-check input{width:18px;height:18px;accent-color:var(--brand)}.produto-editor-actions{display:flex;gap:10px;align-items:center}.produto-stock-wrap[hidden],.produto-unit-custom[hidden]{display:none!important}
 .produto-editor>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer}.produto-editor>summary::-webkit-details-marker{display:none}.produto-editor-summary-icon{color:var(--muted);transition:transform .18s ease}.produto-editor[open] .produto-editor-summary-icon{transform:rotate(180deg)}.produto-editor-body{display:grid;gap:18px}
-@media(max-width:680px){.produto-editor-layout{grid-template-columns:1fr;gap:12px}.produto-editor-layout>.produto-photo{width:100%!important}.produto-editor-layout .photo-box{min-height:78px}.produto-editor-fields{grid-template-columns:1fr;gap:13px}.produto-span-all{grid-column:auto}.produto-editor textarea.field{min-height:145px!important;height:145px!important}.produto-editor-actions{display:grid;grid-template-columns:1fr}.produto-editor-actions .btn{width:100%}}
+.produto-variation-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(130px,.8fr) auto;gap:8px;align-items:center}.produto-variation-list{display:grid;gap:8px}.produto-variation-row .field{margin:0}.produto-variation-remove{width:40px;height:40px;flex:none}
+@media(max-width:680px){.produto-editor-layout{grid-template-columns:1fr;gap:12px}.produto-editor-layout>.produto-photo{width:100%!important}.produto-editor-layout .photo-box{min-height:78px}.produto-editor-fields{grid-template-columns:1fr;gap:13px}.produto-span-all{grid-column:auto}.produto-editor textarea.field{min-height:145px!important;height:145px!important}.produto-editor-actions{display:grid;grid-template-columns:1fr}.produto-editor-actions .btn{width:100%}.produto-variation-row{grid-template-columns:minmax(0,1fr) minmax(105px,.7fr) 40px}}
 </style>
 </head>
 <body>
@@ -147,10 +148,8 @@
               <div class="produto-field produto-span-all"><label for="p-sku">SKU / código interno <span class="muted">(opcional)</span></label><input id="p-sku" class="field" maxlength="60" placeholder="Ex.: CAM-PT-M-001"><span class="hint">Use um código único para localizar este item no estoque.</span></div>
               <div class="produto-subsection produto-span-all">
                 <div class="produto-section-title">Tamanhos e opções <span class="muted" style="font-weight:500">(opcional)</span></div>
-                <div class="produto-editor-fields">
-                  <div class="produto-field"><label for="p-variacao-nome">Nome da opção</label><input id="p-variacao-nome" class="field" maxlength="24" placeholder="Ex.: Tamanho, Cor, Sabor"></div>
-                  <div class="produto-field"><label for="p-variacoes">Opções disponíveis</label><input id="p-variacoes" class="field" maxlength="600" placeholder="Ex.: Pequena, Média, Grande"><span class="hint">Separe por vírgula. O cliente escolhe uma opção ao adicionar à sacola. As opções usam o preço e o estoque deste item.</span></div>
-                </div>
+                <div class="produto-field"><label for="p-variacao-nome">Tipo de opção</label><input id="p-variacao-nome" class="field" maxlength="24" placeholder="Ex.: Tamanho, Cor, Sabor"></div>
+                <div class="produto-field"><span class="produto-section-title">Opções e preços</span><div class="produto-variation-list" id="p-variacao-list"></div><button type="button" class="btn btn-soft btn-sm" onclick="adicionarLinhaVariacao('p')"><i class="fa-solid fa-plus"></i> Adicionar opção</button><span class="hint">Informe o nome e o preço de cada opção. O cliente verá o preço correspondente antes de adicionar à sacola.</span></div>
               </div>
               <div class="produto-subsection produto-span-all">
                 <div class="produto-section-title">Estoque</div>
@@ -890,7 +889,10 @@ function htmlUnidades(id, valor) {
 function lerUnidade(id) { var s = $(id); return s && s.value === 'outra' ? (($(id + '-outra') || {}).value || '').trim() : (s ? s.value : 'un'); }
 function ligarUnidade(id) { var s = $(id), x = $(id + '-outra'); if (s && x) { var muda=function(){x.hidden=s.value!=='outra';x.style.display=s.value==='outra'?'':'none';}; if(!s.dataset.ligada){s.dataset.ligada='1';s.addEventListener('change',muda);} muda(); } }
 function alternarEstoqueProduto(edicao) { var ck=$(edicao?'ep-controla':'p-controla-estoque'),wrap=$(edicao?'ep-estoque-wrap':'p-estoque-wrap');if(wrap)wrap.hidden=!(ck&&ck.checked); }
-function montarVariacoes(prefixo) { var nome=(($(prefixo+'-variacao-nome')||{}).value||'').trim(), texto=(($(prefixo+'-variacoes')||{}).value||'').trim();if(!texto)return [];var vals=texto.split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,30);return vals.map(function(v){return nome?nome+': '+v:v}); }
+function obterGrupoVariacao(json) { var a=[];try{a=JSON.parse(json||'[]')}catch(_){}if(a.length&&typeof a[0]==='object')return a[0].grupo||'';if(a.length){var m=String(a[0]).match(/^([^:]{1,24}): /);return m?m[1]:''}return ''; }
+function htmlLinhasVariacao(prefixo,json,precoBase) { var a=[];try{a=JSON.parse(json||'[]')}catch(_){}return a.slice(0,30).map(function(x){var nome=typeof x==='string'?x:(x.nome||''),price=typeof x==='string'?precoBase:(x.preco_centavos==null?precoBase:x.preco_centavos);if(typeof x==='string'){var m=nome.match(/^([^:]{1,24}): (.*)$/);if(m)nome=m[2]}return '<div class="produto-variation-row"><input class="field var-nome" maxlength="60" value="'+esc(nome)+'" placeholder="Ex.: Grande" aria-label="Nome da opção"><label class="produto-field"><span class="hint">Preço (R$)</span><input class="field var-preco" type="number" min="0" step="0.01" inputmode="decimal" value="'+(Number(price||0)/100).toFixed(2)+'" aria-label="Preço da opção"></label><button type="button" class="btn btn-ghost produto-variation-remove" aria-label="Remover opção" onclick="this.closest(\'.produto-variation-row\').remove()"><i class="fa-solid fa-trash"></i></button></div>'}).join(''); }
+function adicionarLinhaVariacao(prefixo,nome,precoCentavos) { var lista=$(prefixo+'-variacao-list');if(!lista||lista.children.length>=30)return;var row=document.createElement('div');row.className='produto-variation-row';row.innerHTML='<input class="field var-nome" maxlength="60" value="'+esc(nome||'')+'" placeholder="Ex.: Grande" aria-label="Nome da opção"><label class="produto-field"><span class="hint">Preço (R$)</span><input class="field var-preco" type="number" min="0" step="0.01" inputmode="decimal" value="'+(precoCentavos==null?'':(Number(precoCentavos||0)/100).toFixed(2))+'" placeholder="0,00" aria-label="Preço da opção"></label><button type="button" class="btn btn-ghost produto-variation-remove" aria-label="Remover opção" onclick="this.closest(\'.produto-variation-row\').remove()"><i class="fa-solid fa-trash"></i></button>';lista.appendChild(row);row.querySelector('.var-nome').focus(); }
+function montarVariacoes(prefixo) { var grupo=(($(prefixo+'-variacao-nome')||{}).value||'').trim(), lista=$(prefixo+'-variacao-list');if(!lista)return [];var rows=Array.prototype.slice.call(lista.querySelectorAll('.produto-variation-row')),out=[];for(var i=0;i<rows.length;i++){var nome=(rows[i].querySelector('.var-nome').value||'').trim(),raw=(rows[i].querySelector('.var-preco').value||'').trim();if(!nome&&!raw)continue;if(!nome||!raw||!isFinite(Number(raw))||Number(raw)<0)return null;out.push({grupo:grupo||'Opção',nome:nome,preco_centavos:tremCent(raw)})}return out.slice(0,30); }
 function iniciarUnidadeNova() { var s = $('p-unidade'); if (s && !s.options.length) s.innerHTML = UNIDADES_CATALOGO.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join('') + '<option value="outra">Outra unidade…</option>'; }
 async function carregarProdutos() {
   if (modoVitrine) { pintarProdutos(); return; }
@@ -918,7 +920,7 @@ function pintarProdutos() {
         '<div class="produto-field"><label for="ep-preco">Preço de venda (R$)</label><input class="field" id="ep-preco" type="number" min="0" step="0.01" inputmode="decimal" value="' + tremReais(it.preco_centavos).toFixed(2) + '"></div>' +
         '<div class="produto-field"><label for="ep-unidade">Unidade de venda</label>' + htmlUnidades('ep-unidade', it.unidade || 'un') + '</div>' +
         '<div class="produto-field produto-span-all"><label for="ep-sku">SKU / código interno <span class="muted">(opcional)</span></label><input class="field" id="ep-sku" maxlength="60" value="' + esc(it.sku || '') + '" placeholder="Ex.: CAM-PT-M-001"></div>' +
-        (function(){var vs=[];try{vs=JSON.parse(it.variacoes_json||'[]')}catch(_){}var label='',vals=vs;if(vs.length&&String(vs[0]).indexOf(': ')>0){label=String(vs[0]).split(': ')[0];vals=vs.map(function(v){return String(v).slice(label.length+2)})}return '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Tamanhos e opções <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-editor-fields"><div class="produto-field"><label for="ep-variacao-nome">Nome da opção</label><input id="ep-variacao-nome" class="field" maxlength="24" value="'+esc(label)+'" placeholder="Ex.: Tamanho, Cor, Sabor"></div><div class="produto-field"><label for="ep-variacoes">Opções disponíveis</label><input id="ep-variacoes" class="field" maxlength="600" value="'+esc(vals.join(', '))+'" placeholder="Ex.: Pequena, Média, Grande"><span class="hint">Separe por vírgula. O cliente escolhe uma opção. As opções usam o preço e estoque deste item.</span></div></div></div>'})() +
+        '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Tamanhos e opções <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-field"><label for="ep-variacao-nome">Tipo de opção</label><input id="ep-variacao-nome" class="field" maxlength="24" value="'+esc(obterGrupoVariacao(it.variacoes_json))+'" placeholder="Ex.: Tamanho, Cor, Sabor"></div><div class="produto-field"><span class="produto-section-title">Opções e preços</span><div class="produto-variation-list" id="ep-variacao-list">'+htmlLinhasVariacao('ep',it.variacoes_json,it.preco_centavos)+'</div><button type="button" class="btn btn-soft btn-sm" onclick="adicionarLinhaVariacao(\'ep\')"><i class="fa-solid fa-plus"></i> Adicionar opção</button></div></div>' +
         '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Estoque</div><label class="produto-check"><input type="checkbox" id="ep-controla" onchange="alternarEstoqueProduto(true)" ' + (it.controla_estoque?'checked':'') + '> Controlar quantidade disponível</label><div class="produto-field produto-stock-wrap" id="ep-estoque-wrap" ' + (it.controla_estoque?'':'hidden') + '><label for="ep-estoque">Quantidade em estoque</label><input class="field" id="ep-estoque" type="number" min="0" step="1" inputmode="numeric" value="' + (it.estoque||0) + '"></div></div>' +
         '<div class="produto-subsection produto-span-all"><div class="produto-section-title">Adicionais <span class="muted" style="font-weight:500">(opcional)</span></div><div class="produto-field"><label for="ep-adicionais">Opções que o cliente pode acrescentar</label><input class="field" id="ep-adicionais" value="' + esc((function(){try{return JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){return ''}})()) + '" placeholder="Ex.: queijo, bacon"><span class="hint">Separe por vírgula. Cadastre tamanho ou apresentação como outro item.</span></div></div>' +
         '</div>' +
@@ -945,7 +947,6 @@ function pintarProdutos() {
 }
 
 function editarProduto(id) { editandoProduto = id; pintarProdutos(); ligarUnidade('ep-unidade'); alternarEstoqueProduto(true); }
-function preencherVariacoes(prefixo, variacoes) { var label='', vals=variacoes||[]; if(vals.length&&String(vals[0]).indexOf(': ')>0){label=String(vals[0]).split(': ')[0];vals=vals.map(function(v){return String(v).slice(label.length+2)})} var n=$(prefixo+'-variacao-nome'),v=$(prefixo+'-variacoes');if(n)n.value=label;if(v)v.value=vals.join(', '); }
 function copiarProduto(id) {
   var it=PRODUTOS.find(function(x){return Number(x.id)===Number(id)});if(!it)return;
   editandoProduto=null;fotoPronta=null;limparFormItem();
@@ -953,7 +954,7 @@ function copiarProduto(id) {
   var un=UNIDADES_CATALOGO.some(function(x){return x[0]===it.unidade})?it.unidade:'outra';$('p-unidade').value=un;if(un==='outra')$('p-unidade-outra').value=it.unidade||'';ligarUnidade('p-unidade');
   $('p-controla-estoque').checked=!!it.controla_estoque;$('p-estoque').value=it.controla_estoque?(it.estoque||0):'';alternarEstoqueProduto(false);
   try{$('p-adicionais').value=JSON.parse(it.adicionais_json||'[]').join(', ')}catch(_){$('p-adicionais').value=''}
-  var vs=[];try{vs=JSON.parse(it.variacoes_json||'[]')}catch(_){}preencherVariacoes('p',vs);
+  $('p-variacao-nome').value=obterGrupoVariacao(it.variacoes_json);$('p-variacao-list').innerHTML=htmlLinhasVariacao('p',it.variacoes_json,it.preco_centavos);
   fotoCopia=it.foto||null;var caixa=$('photo');if(fotoCopia){caixa.classList.add('has-photo');caixa.innerHTML='<img src="'+midia(fotoCopia)+'" alt="Prévia">';$('foto-info').textContent='Foto copiada do item original.'}
   $('titulo-item').textContent='Copiar item';$('btn-salvar-item').textContent='Salvar como novo item';$('btn-cancelar-item').classList.remove('hidden');$('form-item').open=true;$('p-nome').focus();window.scrollTo({top:$('titulo-item').getBoundingClientRect().top+window.scrollY-20,behavior:'smooth'});
 }
@@ -969,7 +970,7 @@ function limparFormItem() {
   if ($('p-estoque-wrap')) $('p-estoque-wrap').hidden = true;
   if ($('p-adicionais')) $('p-adicionais').value = '';
   if ($('p-variacao-nome')) $('p-variacao-nome').value = '';
-  if ($('p-variacoes')) $('p-variacoes').value = '';
+  if ($('p-variacao-list')) $('p-variacao-list').innerHTML = '';
   ligarUnidade('p-unidade');
   fotoPronta = null;
   fotoCopia = null;
@@ -993,7 +994,7 @@ async function salvarEdicaoProduto(id) {
   if (!nome) return toast('Informe o nome do item.');
   if (!$('ep-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
   if (!unidade) return toast('Informe a unidade de venda.');
-  variacoesAtuais=montarVariacoes('ep');
+  variacoesAtuais=montarVariacoes('ep');if(variacoesAtuais===null)return toast('Preencha o nome e o preço de todas as opções.');
   if (modoVitrine) {
     var it = PRODUTOS.find(function (x) { return x.id === id; });
     if (it) { it.nome = nome; it.preco_centavos = preco; it.unidade = unidade; it.sku = sku; it.descricao = (($('ep-desc') || {}).value || '').trim();it.variacoes_json=JSON.stringify(variacoesAtuais);it.adicionais_json=JSON.stringify((($('ep-adicionais').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean))); }
@@ -1062,6 +1063,7 @@ async function salvarProduto() {
   if (!nome) return toast('Informe o nome do item.');
   if (!$('p-preco').value.trim() || isNaN(preco)) return toast('Informe um preço válido.');
   if (!unidade) return toast('Informe a unidade de medida.');
+  var variacoes=montarVariacoes('p');if(variacoes===null)return toast('Preencha o nome e o preço de todas as opções.');
 
   var foto = fotoCopia || null;
   if (fotoPronta) {
@@ -1075,10 +1077,10 @@ async function salvarProduto() {
   }
 
   if (modoVitrine) {
-    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, variacoes_json:JSON.stringify(montarVariacoes('p')), adicionais_json:JSON.stringify((($('p-adicionais').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean))), ativo: 1 });
+    PRODUTOS.unshift({ id: Date.now(), nome: nome, descricao: (($('p-desc') || {}).value || '').trim(), preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, variacoes_json:JSON.stringify(variacoes), adicionais_json:JSON.stringify((($('p-adicionais').value||'').split(',').map(function(x){return x.trim()}).filter(Boolean))), ativo: 1 });
   } else {
     try {
-      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:montarVariacoes('p'), adicionais:$('p-adicionais').value } });
+      await tremIr('/api/comerciante/produtos', { method:'POST', body:{ nome: nome, preco_centavos: preco, unidade: unidade, sku:sku, foto: foto, descricao: (($('p-desc') || {}).value || '').trim(), controla_estoque:$('p-controla-estoque').checked, estoque:+$('p-estoque').value||0, variacoes:variacoes, adicionais:$('p-adicionais').value } });
     } catch (e3) { return toast(e3.message); }
     await carregarProdutos();
   }

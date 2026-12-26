@@ -606,7 +606,8 @@ function normalizarProdutos(lojaId, produtos) {
   var secao = { title: 'Itens da loja', items: [] };
   (produtos || []).forEach(function (p) {
     var parseLista=function(v){try{return JSON.parse(v||'[]')}catch(_){return []}};
-    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: (p.preco_centavos || 0) / 100, unit: p.unidade || 'un', sku:p.sku||'', foto: p.foto || null, controlaEstoque:!!p.controla_estoque, estoque:Number(p.estoque)||0,variacoes:parseLista(p.variacoes_json),adicionais:parseLista(p.adicionais_json) });
+    var base=(p.preco_centavos||0),variacoes=parseLista(p.variacoes_json).map(function(v){if(typeof v==='string'){var m=v.match(/^([^:]{1,24}): (.*)$/);return {grupo:m?m[1]:'Opção',nome:m?m[2]:v,key:v,price:base/100}}var grupo=v.grupo||'Opção',nome=v.nome||'',key=grupo+': '+nome;return {grupo:grupo,nome:nome,key:key,price:v.preco_centavos==null?base/100:Number(v.preco_centavos)/100}});
+    secao.items.push({ id: p.id, name: p.nome, desc: p.descricao || '', price: variacoes.length?Math.min.apply(null,variacoes.map(function(v){return v.price})):base/100, basePrice:base/100, unit: p.unidade || 'un', sku:p.sku||'', foto: p.foto || null, controlaEstoque:!!p.controla_estoque, estoque:Number(p.estoque)||0,variacoes:variacoes,adicionais:parseLista(p.adicionais_json) });
   });
   return [secao];
 }
@@ -1563,13 +1564,14 @@ async function openStore(id) {
         (secoes.length ? secoes.map(function (x, i) {
           return '<div id="sec-' + i + '" style="padding-top:20px"><h2 class="h2">' + esc(x.title) + '</h2>' +
             x.items.map(function (it) {
-              return '<div class="prod">' +
+              var temVariacoes=!!(it.variacoes&&it.variacoes.length);
+              return '<div class="prod" role="button" tabindex="0" style="cursor:pointer" onclick="abrirDetalheProduto('+s.id+','+it.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();abrirDetalheProduto('+s.id+','+it.id+')}" aria-label="Ver detalhes de '+esc(it.name)+'">' +
                 '<div class="grow"><h4>' + esc(it.name) + '</h4><p class="small muted clamp">' + esc(it.desc || '') + '</p>' +
-                  '<div class="price">' + brl(it.price) + ' <span class="xs muted" style="font-weight:500">/ ' + esc(it.unit) + '</span></div>' + (it.controlaEstoque?'<div class="xs muted">'+(it.estoque>0?it.estoque+' disponível(is)':'Esgotado')+'</div>':'') + '</div>' +
+                  '<div class="price">' + (temVariacoes?'A partir de ':'') + brl(it.price) + ' <span class="xs muted" style="font-weight:500">/ ' + esc(it.unit) + '</span></div>' + (it.controlaEstoque?'<div class="xs muted">'+(it.estoque>0?it.estoque+' disponível(is)':'Esgotado')+'</div>':'') + '</div>' +
                 '<div class="prod-img">' +
                   (it.foto ? '<img src="' + midia(it.foto) + '" alt="">'
                     : (it.emoji ? '<span>' + it.emoji + '</span>' : '<i class="fa-solid fa-box-open muted"></i>')) +
-                  '<button class="add" ' + (s.open && (!it.controlaEstoque||it.estoque>0) ? '' : 'disabled') + ' aria-label="Adicionar" onclick="addToCart(' + s.id + ', ' + it.id + ')"><i class="fa-solid fa-plus"></i></button>' +
+                  '<button class="add" ' + (s.open && (!it.controlaEstoque||it.estoque>0) ? '' : 'disabled') + ' aria-label="Adicionar" onclick="event.stopPropagation();addToCart(' + s.id + ', ' + it.id + ')"><i class="fa-solid fa-plus"></i></button>' +
                 '</div>' +
               '</div>';
             }).join('') +
@@ -1608,6 +1610,12 @@ async function openStore(id) {
   updateCart();
 }
 function closeStore() { $('store-ov').classList.add('hidden'); updateCart(); if (window.TremEnfeites) TremEnfeites.carregar(); /* enfeites: volta ao tema geral */ }
+function abrirDetalheProduto(storeId,itemId) {
+  var s=LOJAS.find(function(x){return Number(x.id)===Number(storeId)}),it=s&&allItems(s).find(function(x){return Number(x.id)===Number(itemId)});if(!s||!it)return;
+  var old=document.getElementById('produto-detalhe-modal');if(old)old.remove();var temVariacoes=!!(it.variacoes&&it.variacoes.length),opcoes=temVariacoes?'<section class="stack"><b>Tamanhos e opções</b>'+it.variacoes.map(function(v){return '<div class="row between"><span>'+esc(v.grupo)+': '+esc(v.nome)+'</span><b>'+brl(v.price)+'</b></div>'}).join('')+'</section>':'';
+  var foto=it.foto?'<img src="'+esc(midia(it.foto))+'" alt="'+esc(it.name)+'" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px;background:var(--surface)">':'',estoque=it.controlaEstoque?'<div class="small muted">'+(it.estoque>0?Number(it.estoque)+' disponível(is)':'Esgotado')+'</div>':'';
+  var modal=document.createElement('div');modal.id='produto-detalhe-modal';modal.className='overlay';modal.style.cssText='z-index:12500;display:flex';modal.innerHTML='<div class="sheet" style="max-width:560px"><div class="sheet-head"><b class="grow">Detalhes do item</b><button class="iconbtn" aria-label="Fechar" onclick="document.getElementById(\'produto-detalhe-modal\').remove()">×</button></div><div class="sheet-body stack">'+foto+'<h2 class="h2">'+esc(it.name)+'</h2>'+(it.desc?'<p class="small" style="white-space:pre-wrap">'+esc(it.desc)+'</p>':'<p class="small muted">Sem descrição cadastrada.</p>')+'<div class="row between"><span class="muted">'+(temVariacoes?'A partir de':'Preço')+'</span><b class="price">'+brl(it.price)+' / '+esc(it.unit||'un')+'</b></div>'+opcoes+estoque+'<button class="btn btn-primary btn-block" '+(s.open&&(!it.controlaEstoque||it.estoque>0)?'':'disabled')+' onclick="document.getElementById(\'produto-detalhe-modal\').remove();addToCart('+s.id+','+it.id+')">'+(s.open?'Adicionar à sacola':'Loja fechada')+'</button></div></div>';document.body.appendChild(modal);
+}
 function goSection(i) { var el = $('sec-' + i); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
 function pickService(id) {
   svc = (active.services || []).find(function (v) { return v.id === id; }) || null;
@@ -1652,11 +1660,13 @@ function addToCart(storeId, itemId) {
   var variacao='', adicionais=[];
   if((it.variacoes&&it.variacoes.length)||(it.adicionais&&it.adicionais.length)){
     var old=document.getElementById('item-opcoes-modal');if(old)old.remove();
-    var variacaoRotulo=(it.variacoes&&it.variacoes.length&&String(it.variacoes[0]).indexOf(': ')>0)?String(it.variacoes[0]).split(': ')[0]:'';
-    var vhtml=(it.variacoes||[]).length?'<div class="stack"><b>Escolha '+esc(variacaoRotulo||'uma opção')+'</b><div class="choices">'+it.variacoes.map(function(x,i){var txt=String(x),sep=txt.indexOf(': ');if(variacaoRotulo&&sep>0)txt=txt.slice(sep+2);return '<button type="button" class="choice" data-var="'+i+'" onclick="this.parentNode.querySelectorAll(\'[data-var]\').forEach(function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')">'+esc(txt)+'</button>';}).join('')+'</div></div>':'';
+    var variacaoRotulo=(it.variacoes&&it.variacoes.length)?it.variacoes[0].grupo:'';
+    var vhtml=(it.variacoes||[]).length?'<div class="stack"><b>Escolha '+esc(variacaoRotulo||'uma opção')+'</b><div class="choices">'+it.variacoes.map(function(x,i){return '<button type="button" class="choice" data-var="'+i+'" data-price="'+x.price+'" onclick="this.parentNode.querySelectorAll(\'[data-var]\').forEach(function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')"><span>'+esc(x.nome)+'</span><br><b>'+brl(x.price)+'</b></button>';}).join('')+'</div></div>':'';
     var ahtml=(it.adicionais||[]).length?'<div class="stack"><b>Adicionais (opcional)</b><div class="stack">'+it.adicionais.map(function(x,i){return '<label class="row"><input type="checkbox" data-add="'+i+'"> '+esc(String(x).replace(/:(\d+(?:[.,]\d{1,2})?)$/,' · R$ $1'))+'</label>';}).join('')+'</div></div>':'';
     var ov=document.createElement('div');ov.id='item-opcoes-modal';ov.className='overlay';ov.style.cssText='z-index:13000;display:flex';ov.innerHTML='<div class="sheet" style="max-width:520px"><div class="sheet-head"><b class="grow">'+esc(it.name)+'</b><button class="iconbtn" onclick="document.getElementById(\'item-opcoes-modal\').remove()">×</button></div><div class="sheet-body stack">'+vhtml+ahtml+'<button class="btn btn-primary btn-block" id="item-opcoes-ok">Adicionar à sacola · '+brl(it.price)+'</button></div></div>';document.body.appendChild(ov);
-    ov.querySelector('#item-opcoes-ok').onclick=function(){var b=ov.querySelector('[data-var].on');if((it.variacoes||[]).length&&!b)return toast('Escolha uma opção para continuar.');variacao=b?it.variacoes[Number(b.dataset.var)]:'';adicionais=Array.prototype.map.call(ov.querySelectorAll('[data-add]:checked'),function(c){return it.adicionais[Number(c.dataset.add)]});ov.remove();finalizarAdicao(s,it,storeId,itemId,variacao,adicionais);};return;
+    var atualizarPrecoOpcao=function(){var selecionada=ov.querySelector('[data-var].on'),base=selecionada?Number(selecionada.dataset.price):it.price,extra=Array.prototype.reduce.call(ov.querySelectorAll('[data-add]:checked'),function(a,c){var m=String(it.adicionais[Number(c.dataset.add)]).match(/:(\d+(?:[.,]\d{1,2})?)$/);return a+(m?Number(m[1].replace(',','.')):0)},0);ov.querySelector('#item-opcoes-ok').textContent='Adicionar à sacola · '+brl(base+extra)};
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-var]'),function(btn){btn.addEventListener('click',atualizarPrecoOpcao)});Array.prototype.forEach.call(ov.querySelectorAll('[data-add]'),function(chk){chk.addEventListener('change',atualizarPrecoOpcao)});
+    ov.querySelector('#item-opcoes-ok').onclick=function(){var b=ov.querySelector('[data-var].on');if((it.variacoes||[]).length&&!b)return toast('Escolha uma opção para continuar.');variacao=b?it.variacoes[Number(b.dataset.var)].key:'';adicionais=Array.prototype.map.call(ov.querySelectorAll('[data-add]:checked'),function(c){return it.adicionais[Number(c.dataset.add)]});ov.remove();finalizarAdicao(s,it,storeId,itemId,variacao,adicionais);};return;
   }
   finalizarAdicao(s,it,storeId,itemId,variacao,adicionais);return;
 }
@@ -1669,8 +1679,9 @@ function finalizarAdicao(s,it,storeId,itemId,variacao,adicionais){
   var ex = cart.find(function (c) { return c.item.id === itemId&&c.opcoesKey===key; });
   if(ex && it.controlaEstoque && ex.qty>=it.estoque) return toast('Você adicionou todas as unidades disponíveis.');
   var adicionaisCent=adicionais.reduce(function(a,x){var m=String(x).match(/:(\d+(?:[.,]\d{1,2})?)$/);return a+(m?Math.round(Number(m[1].replace(',','.'))*100):0)},0);
+  var opcao=(it.variacoes||[]).find(function(x){return x.key===variacao}),precoBase=opcao?opcao.price:it.price;
   var nomePedido=it.name+(variacao?' · '+variacao:'')+(adicionais.length?' + '+adicionais.map(function(x){return String(x).replace(/:\d+(?:[.,]\d{1,2})?$/,'')}).join(', '):'');
-  var linhaItem=Object.assign({},it,{name:nomePedido,price:it.price+adicionaisCent/100});
+  var linhaItem=Object.assign({},it,{name:nomePedido,price:precoBase+adicionaisCent/100});
   if (ex) ex.qty++; else cart.push({ storeId:storeId, storeName:s.name, fee:s.fee || 0, min:s.min || 0, pix:s.pix || '', link:s.link || '', cash:!!s.cash, cashMax:s.cashMax || 0, item:linhaItem, produtoId:it.id, variacao:variacao, adicionais:adicionais, opcoesKey:key, qty:1 });
   cupomAplicado='';cupomDesconto=0;
   updateCart();
