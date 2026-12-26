@@ -1281,6 +1281,7 @@ function carregarDadosLoja() {
 function salvarDadosLoja() {
   var d = {};
   DL_CAMPOS.forEach(function (k) { d[k] = document.getElementById('dl-' + k).value.trim(); });
+  if (typeof TremCad !== 'undefined' && !TremCad.emailValido(d.email)) return toast('Informe um e-mail válido para recuperar a senha.');
   api.ir('/api/comerciante/dados', { method:'POST', body:d }).then(function (r) {
     toast(r.alterado ? 'Dados salvos. O gestor foi avisado.' : 'Nada mudou.');
   }).catch(function (e) { toast(e.message); });

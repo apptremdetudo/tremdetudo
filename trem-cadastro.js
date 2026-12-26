@@ -31,7 +31,7 @@
     return i;
   }
   function placaValida(p) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); }
-  function emailValido(e) { return !e || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); }
+  function emailValido(e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e || '').trim()); }
 
   /* ---------- máscaras ---------- */
   function mCPF(v) { var d = dig(v).slice(0, 11); return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); }
@@ -142,8 +142,9 @@
         '<div class="grow">' + campo(p + '-rg', 'RG', 'maxlength="20" placeholder="Número do RG"') + '</div></div>' +
       '<div class="row">' + '<div class="grow">' + campo(p + '-nasc', 'Nascimento', 'type="date"') + '</div>' +
         '<div class="grow">' + campo(p + '-wa', 'WhatsApp / telefone', 'inputmode="numeric" maxlength="11" placeholder="DDD + número"') + '</div></div>' +
-      campo(p + '-email', 'E-mail', 'type="email" placeholder="voce@email.com"', true) +
+      campo(p + '-email', 'E-mail', 'type="email" placeholder="voce@email.com"') +
       campo(p + '-senha', 'Senha de acesso', 'type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"') +
+      campo(p + '-senha2', 'Confirme a senha', 'type="password" placeholder="Digite a senha novamente" autocomplete="new-password"') +
       '<div class="bold small" style="margin-top:6px">Endereço onde mora</div>' + enderecoHTML(p, { semReferencia: false }) +
       '<div class="bold small" style="margin-top:6px">Veículo</div>' +
       '<div class="choices"><button type="button" class="choice on" id="' + p + '-vm" onclick="TremCad.setVeic(\'' + p + '\',\'moto\')">Moto</button>' +
@@ -176,7 +177,7 @@
     var v = VEIC[p] || 'moto', moto = v === 'moto';
     var d = {
       nome: g(p + '-nome'), cpf: dig(g(p + '-cpf')), rg: g(p + '-rg'), nascimento: g(p + '-nasc'), whatsapp: dig(g(p + '-wa')),
-      email: g(p + '-email') || null, senha: (el(p + '-senha') || {}).value || '', veiculo: v,
+      email: g(p + '-email'), senha: (el(p + '-senha') || {}).value || '', senha_confirmacao: (el(p + '-senha2') || {}).value || '', veiculo: v,
       emergencia_nome: g(p + '-emnome'), emergencia_tel: dig(g(p + '-emtel')),
       pix_tipo: g(p + '-pix') ? g(p + '-pixtipo') : null, pix_chave: g(p + '-pix') || null
     };
@@ -186,6 +187,7 @@
       d.cnh_categoria = g(p + '-cnh'); d.cnh_ear = g(p + '-ear') || null;
     } else { d.bike_tipo = g(p + '-biketipo'); d.bike_bag = g(p + '-bag'); }
     var erro = validarEntregador(d);
+    delete d.senha_confirmacao;
     return erro ? { erro: erro } : { dados: d };
   }
   function validarEntregador(d) {
@@ -196,6 +198,7 @@
     if (d.whatsapp.length < 10) return 'WhatsApp inválido. Use DDD + número.';
     if (!emailValido(d.email || '')) return 'E-mail inválido.';
     if (String(d.senha || '').length < 6) return 'A senha precisa ter 6 caracteres ou mais.';
+    if (String(d.senha || '') !== String(d.senha_confirmacao || '')) return 'As senhas não são iguais.';
     var e = validarEndereco(d); if (e) return e;
     if (d.veiculo === 'moto') {
       if (!placaValida(d.placa)) return 'Placa inválida.';

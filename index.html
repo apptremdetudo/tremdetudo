@@ -243,6 +243,7 @@
   border-radius:10px;border:0;cursor:pointer;font-size:12px;text-decoration:none;
   white-space:nowrap;transition:transform .15s ease}
 .parceiro-card .btn-parceiro:active{transform:scale(.95)}
+.parceiro-card .btn-parceiro-moto{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:18px;flex:0 0 44px;background:linear-gradient(135deg,#00C853,#FF2E63);color:#fff}
 
 /* Link secundário "Não tem acesso" dentro do card */
 .link-acesso{background:none;border:0;padding:4px 0 0;color:#FFD84D;font-size:11px;
@@ -461,6 +462,11 @@
         <div class="grow"><div class="bold">Sou entregador</div><div class="small muted">Acessar o app de entregas</div></div>
         <i class="fa-solid fa-chevron-right muted"></i>
       </a>
+      <button class="card-opcao" onclick="closeParceiros();abrirCadastroEntregador()">
+        <div class="tile brand"><i class="fa-solid fa-motorcycle"></i></div>
+        <div class="grow"><div class="bold">Cadastrar Entregador</div><div class="small muted">Preencha seus dados e aguarde a conferência do gestor</div></div>
+        <i class="fa-solid fa-chevron-right muted"></i>
+      </button>
       <a class="card row" href="https://wa.me/5537991580171?text=Ol%C3%A1%2C%20Trem%20de%20Tudo!%20Preciso%20de%20ajuda." target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
         <div class="tile brand"><i class="fa-brands fa-whatsapp"></i></div>
         <div class="grow"><div class="bold">Fale com o Trem!</div><div class="small muted">Tire dúvidas pelo WhatsApp</div></div>
@@ -885,7 +891,7 @@ function htmlConta() {
     '</section>' +
     (contaEditar
       ? '<section class="card stack" id="conta-form"><b>Editar endereço e contato</b>' +
-        '<div><label class="label" for="ce-email">E-mail <span class="muted xs">(opcional)</span></label><input id="ce-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"></div>' +
+        '<div><label class="label" for="ce-email">E-mail <span class="muted xs">(obrigatório)</span></label><input id="ce-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"></div>' +
         TremCad.enderecoHTML('ce', { semReferencia: false }) +
         '<div class="row" style="gap:8px"><button type="button" class="btn btn-soft grow" onclick="contaEditar=false;renderAuth()">Cancelar</button><button type="button" class="btn btn-primary grow" id="ce-ok" onclick="salvarEnderecoConta()"><i class="fa-solid fa-check"></i> Salvar</button></div></section>'
       : '<button type="button" class="btn btn-primary btn-block" onclick="contaEditar=true;renderAuth()"><i class="fa-solid fa-location-dot"></i> ' + (endTxt ? 'Alterar endereço e e-mail' : 'Cadastrar endereço e e-mail') + '</button>') +
@@ -1002,6 +1008,7 @@ function renderAuth() {
     '<div class="auth-intro"><h2>' + (entrar ? 'Que bom ter você por aqui' : 'Crie sua conta') + '</h2><p class="small muted">' + (entrar ? 'Entre para acompanhar pedidos e aproveitar ofertas do seu bairro.' : 'Cadastre seus dados para pedir nas lojas de Nova Serrana.') + '</p></div>' + cad +
     '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
     '<div><label class="label" for="a-senha">Senha</label><div class="pw-wrap"><input id="a-senha" class="field" type="password" placeholder="Minimo 6 caracteres" enterkeyhint="go" autocomplete="' + (entrar ? 'current-password' : 'new-password') + '"><button type="button" class="pw-eye" aria-label="Mostrar senha" onclick="verSenha(this)"><i class="fa-regular fa-eye"></i></button></div></div>' +
+    (!entrar ? '<div><label class="label" for="a-senha2">Confirme a senha</label><input id="a-senha2" class="field" type="password" placeholder="Digite a senha novamente" autocomplete="new-password"></div>' : '') +
     '<button class="btn btn-primary btn-block" id="a-ok" onclick="enviarAuth()">' + (entrar ? 'Entrar' : 'Criar conta e entrar') + '</button>' +
     '<p class="small muted center">O WhatsApp serve para você entrar. Nada é enviado sem a sua permissão.</p>' +
     '</div>';
@@ -1030,6 +1037,8 @@ async function enviarAuth() {
       var cpf = (($('a-cpf') || {}).value || '').replace(/\D/g, '');
       if (typeof TremCad !== 'undefined' && cpf && !TremCad.cpfValido(cpf)) { toast('CPF inválido. Confira e tente de novo.'); return; }
       var email = (($('a-email') || {}).value || '').trim() || null;
+      if (!email || !TremCad.emailValido(email)) { toast('Informe um e-mail válido para recuperar a senha.'); return; }
+      if ($('a-senha2').value !== senha) { toast('As senhas não são iguais.'); return; }
       var cor = (($('a-cor') || {}).value || '').trim();
       var obs = (($('a-obs') || {}).value || '').trim();
       var endObj = null;
@@ -1353,14 +1362,51 @@ function renderSejaParceiro() {
     '<div class="parceiro-card">' +
       '<div class="parceiro-icon"><i class="fa-solid fa-store"></i></div>' +
       '<div class="grow" style="min-width:0">' +
-        '<b>Tem um comércio?</b>' +
-        '<div class="small">Coloque no Trem de Tudo e venda pro bairro todo.</div>' +
-        '<button class="link-acesso" onclick="abrirSolicitarAcesso()">' +
-          '<i class="fa-solid fa-store"></i> Cadastre sua loja agora' +
-        '</button>' +
+        '<b>Tem um comércio ou quer ser entregador?</b>' +
+        '<div class="small">Acesse a aba PARCEIROS logo abaixo e cadastre-se. Venha fazer parte do Trem de Tudo.</div>' +
       '</div>' +
-      '<button class="btn-parceiro" onclick="abrirSolicitarAcesso()">Cadastrar</button>' +
+      '<button class="btn-parceiro btn-parceiro-moto" onclick="openParceiros()" aria-label="Abrir Parceiros para cadastro"><i class="fa-solid fa-motorcycle"></i></button>' +
     '</div>';
+}
+
+function abrirCadastroEntregador() {
+  var ov = $('solicitar-ov');
+  if (!ov || typeof TremCad === 'undefined') return toast('Cadastro de entregador indisponível no momento.');
+  $('solicitar-ov').querySelector('.sheet-head .h2').textContent = 'Cadastro de entregador';
+  var bairros = BAIRROS_API.length ? BAIRROS_API : BAIRROS.map(function (nome, i) { return { id:i + 1, nome:nome }; });
+  $('sa-body').innerHTML =
+    '<div class="notice"><i class="fa-solid fa-user-check"></i><div><b>Cadastre seus dados para a análise do gestor.</b><div class="small">Você poderá entrar para conhecer o app. Aguarde a conferência e a aprovação do gestor antes de começar a receber entregas.</div></div></div>' +
+    '<div id="cad-entregador-form" class="stack">' +
+      '<label class="label" for="ce-bairro">Área de atendimento</label><select class="field" id="ce-bairro"><option value="cidade">Cidade inteira (Nova Serrana)</option>' + bairros.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.nome) + '</option>'; }).join('') + '</select>' +
+      TremCad.entregadorHTML('ce') +
+      '<button class="btn btn-primary btn-block" id="ce-enviar" onclick="enviarCadastroEntregador()"><i class="fa-solid fa-paper-plane"></i> Enviar cadastro</button>' +
+    '</div>' +
+    '<button class="btn btn-ghost btn-block" onclick="fecharCadastroEntregador()">Cancelar</button>';
+  TremCad.ligarEntregador('ce');
+  ov.classList.remove('hidden');
+}
+function fecharCadastroEntregador() {
+  var ov = $('solicitar-ov'); if (ov) ov.classList.add('hidden');
+  var titulo = document.querySelector('#solicitar-ov .sheet-head .h2'); if (titulo) titulo.textContent = 'Solicitar acesso';
+}
+async function enviarCadastroEntregador() {
+  var r = TremCad.lerEntregador('ce');
+  if (r.erro) return toast(r.erro);
+  var dados = r.dados;
+  dados.papel = 'entregador';
+  var areaAtendimento = (($('ce-bairro') || {}).value || '');
+  dados.bairro_id = areaAtendimento === 'cidade' ? 0 : (Number(areaAtendimento) || null);
+  if (dados.bairro_id === null) return toast('Escolha a área de atendimento.');
+  var btn = $('ce-enviar'); if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+  try {
+    await api.ir('/api/cadastro', { method:'POST', semToken:true, body:dados });
+    $('sa-body').innerHTML = '<div class="notice"><i class="fa-solid fa-circle-check"></i><div><b>Cadastro enviado para conferência.</b><div class="small">Você já pode entrar para conhecer o app. Para receber entregas, aguarde a aprovação do gestor.</div></div></div>' +
+      '<a class="btn btn-primary btn-block" href="entregador.html"><i class="fa-solid fa-motorcycle"></i> Entrar no app do entregador</a>' +
+      '<button class="btn btn-ghost btn-block" onclick="fecharCadastroEntregador()">Fechar</button>';
+  } catch (e) {
+    toast(e.message || 'Não foi possível enviar o cadastro.');
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar cadastro'; }
+  }
 }
 
 function abrirUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.remove('hidden');}
@@ -1371,6 +1417,7 @@ function goHome() { window.__ttFavoritesOpen=false; closeStore(); closeCart(); c
 function abrirSolicitarAcesso() {
   var ov = $('solicitar-ov');
   if (!ov) return;
+  var titulo = document.querySelector('#solicitar-ov .sheet-head .h2'); if (titulo) titulo.textContent = 'Solicitar acesso';
 
   var cats = todasCats().filter(function (c) { return c !== 'Todos'; });
   var bairros = BAIRROS_API.length
@@ -1403,6 +1450,7 @@ function abrirSolicitarAcesso() {
     '<div><label class="label" for="sa-plano">Plano *</label><select class="field" id="sa-plano" onchange="saAtualizarPlano()"></select></div>' +
     '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b id="sa-plano-nome"></b><div id="sa-plano-preco" class="small"></div><div id="sa-plano-desc" class="xs"></div><div class="xs">Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.</div></div></div>' +
     '<div><label class="label" for="sa-senha">Crie uma senha (mínimo 6 caracteres) *</label><input class="field" id="sa-senha" type="password" minlength="6" autocomplete="new-password"></div>' +
+    '<div><label class="label" for="sa-senha2">Confirme a senha *</label><input class="field" id="sa-senha2" type="password" minlength="6" autocomplete="new-password"></div>' +
     '<button class="btn btn-primary btn-block" id="sa-enviar" onclick="enviarSolicitacao()"><i class="fa-solid fa-paper-plane"></i> Cadastrar minha loja</button>' +
     '<div class="xs muted">Ao continuar, você cria acesso de comerciante e autoriza o Trem de Tudo a avisar o gestor sobre o cadastro.</div>' +
     '<button class="btn btn-ghost btn-block" onclick="fecharSolicitarAcesso()">Cancelar</button>';
@@ -1423,6 +1471,7 @@ function abrirSolicitarAcesso() {
 function fecharSolicitarAcesso() {
   var ov = $('solicitar-ov');
   if (ov) ov.classList.add('hidden');
+  var titulo = document.querySelector('#solicitar-ov .sheet-head .h2'); if (titulo) titulo.textContent = 'Solicitar acesso';
 }
 
 var SA_PLANOS=null;
@@ -1442,8 +1491,8 @@ function saAtualizarPlano(){
 async function enviarSolicitacao() {
   var nome=(($('sa-nome')||{}).value||'').trim(),email=(($('sa-email')||{}).value||'').trim(),wa=(($('sa-wa')||{}).value||'').replace(/\D/g,''),loja=(($('sa-loja')||{}).value||'').trim(),cat=($('sa-cat')||{}).value||'';
   if(cat==='__outro')cat=(($('sa-cat-outro')||{}).value||'').trim();
-  var bairroId=Number(($('sa-bairro')||{}).value)||null,senha=(($('sa-senha')||{}).value||''),tipo=($('sa-tipo')||{}).value||'pedido',pacote=($('sa-plano')||{}).value||'';
-  if(!nome)return toast('Informe seu nome.');if(!/^\S+@\S+\.\S+$/.test(email))return toast('Informe um e-mail válido para recuperação de senha.');if(wa.length<10)return toast('WhatsApp inválido. Use DDD + número.');if(!loja)return toast('Informe o nome do comércio.');if(!cat)return toast('Escolha o tipo de comércio.');if(senha.length<6)return toast('A senha precisa ter 6 caracteres ou mais.');
+  var bairroId=Number(($('sa-bairro')||{}).value)||null,senha=(($('sa-senha')||{}).value||''),senha2=(($('sa-senha2')||{}).value||''),tipo=($('sa-tipo')||{}).value||'pedido',pacote=($('sa-plano')||{}).value||'';
+  if(!nome)return toast('Informe seu nome.');if(!/^\S+@\S+\.\S+$/.test(email))return toast('Informe um e-mail válido para recuperação de senha.');if(wa.length<10)return toast('WhatsApp inválido. Use DDD + número.');if(!loja)return toast('Informe o nome do comércio.');if(!cat)return toast('Escolha o tipo de comércio.');if(senha.length<6)return toast('A senha precisa ter 6 caracteres ou mais.');if(senha!==senha2)return toast('As senhas não são iguais.');
   var btn=$('sa-enviar');if(btn){btn.disabled=true;btn.textContent='Cadastrando…';}
   try{
     await api.ir('/api/cadastro-loja',{method:'POST',semToken:true,body:{dono:{nome:nome,email:email,whatsapp:wa,senha:senha},loja:{nome:loja,categoria:cat,tipo:tipo,pacote:pacote,bairro_id:bairroId}}});

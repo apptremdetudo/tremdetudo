@@ -1174,6 +1174,7 @@ function trocarSenhaEntregador(id) {
   abrirEdicao('Trocar senha de ' + e.nome,
     '<div class="stack">' +
       '<input id="senha-nova" class="field" type="password" placeholder="Nova senha (min. 6)">' +
+      '<input id="senha-nova-confirma" class="field" type="password" placeholder="Confirme a nova senha">' +
       '<div class="row"><button class="btn btn-ghost grow" onclick="fecharEdicao()">Cancelar</button>' +
       '<button class="btn btn-primary grow" onclick="salvarSenhaEntregador(' + id + ')">Salvar</button></div>' +
     '</div>');
@@ -1182,6 +1183,7 @@ function trocarSenhaEntregador(id) {
 async function salvarSenhaEntregador(id) {
   var senha = $('senha-nova').value;
   if (!senha || senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (senha !== $('senha-nova-confirma').value) return toast('As senhas não são iguais.');
   if (modoVitrine) { fecharEdicao(); return toast('No modo vitrine nao grava.'); }
   try {
     await tremIr('/api/gestor/entregadores/senha', { method:'POST', body:{ usuario_id:id, senha:senha } });

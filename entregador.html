@@ -440,7 +440,7 @@
   ];
 
   function pintarBairros(lista) {
-    var html = '<option value="">Selecione o bairro</option>';
+    var html = '<option value="cidade">Cidade inteira (Nova Serrana)</option>';
     for (var i = 0; i < lista.length; i++) {
       var b = lista[i] || {};
       var id = (b.id != null) ? b.id : b.bairro_id;
@@ -561,7 +561,7 @@
       chk('g-wa', wa.length === 10 || wa.length === 11);
       var em = document.getElementById('c-email').value.trim();
       chk('g-email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
-      chk('g-bairro', !!Number(document.getElementById('c-bairro').value));
+      chk('g-bairro', document.getElementById('c-bairro').value === 'cidade' || !!Number(document.getElementById('c-bairro').value));
       chk('g-senha', document.getElementById('c-senha').value.length >= 6);
       chk('g-senha2', document.getElementById('c-senha2').value === document.getElementById('c-senha').value && !!document.getElementById('c-senha2').value);
     }
@@ -722,7 +722,7 @@
       nome: document.getElementById('c-nome').value.trim(),
       whatsapp: apenasDigitos(document.getElementById('c-wa').value),
       senha: document.getElementById('c-senha').value,
-      bairro_id: Number(document.getElementById('c-bairro').value),
+      bairro_id: document.getElementById('c-bairro').value === 'cidade' ? 0 : Number(document.getElementById('c-bairro').value),
       veiculo: veiculo,
       cpf: apenasDigitos(document.getElementById('c-cpf').value),
       nascimento: document.getElementById('c-nasc').value,
