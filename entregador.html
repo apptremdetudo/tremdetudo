@@ -54,6 +54,7 @@
 .login-msg.on{display:block}
 [data-theme="dark"] .login-msg,[data-tema="dark"] .login-msg{background:rgba(220,53,69,.15);color:#ff8a80;border-color:rgba(220,53,69,.3)}
 </style>
+<style>.problema-entrega-opcoes{display:flex;flex-direction:column;gap:8px;margin-top:8px}.problema-entrega-opcoes .row{flex-wrap:wrap;gap:6px}.entrega-problema-aviso{margin:10px 0;padding:10px}.btn-problema-entrega{margin-top:10px;min-height:40px}.conferencia-retirada{margin:12px 0;padding:12px;border:2px solid var(--brand);border-radius:14px;background:var(--brand-soft);color:var(--ink)}.conferencia-retirada>p{margin:4px 0 8px}.entrega-item-check{display:flex;align-items:center;gap:9px;padding:9px 4px;border-top:1px solid var(--line);font-size:14px}.entrega-item-check input{width:20px;height:20px;accent-color:var(--brand);flex:none}.aviso-troco-entrega{margin:8px 0;background:#fff4d6;border:2px solid #f0b429;color:#342400}</style>
 </head>
 <body>
 <script src="trem-splash.js"></script>
@@ -274,6 +275,9 @@
         <input id="d3" inputmode="numeric" maxlength="1" aria-label="Digito 3">
         <input id="d4" inputmode="numeric" maxlength="1" aria-label="Digito 4">
       </div>
+      <label class="btn btn-soft btn-block"><i class="fa-solid fa-camera"></i> Foto opcional de comprovação<input id="foto-entrega-input" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="selecionarFotoEntrega(event)"></label>
+      <p class="xs muted">Use se o cliente pediu para deixar na portaria ou em outro local combinado. Envie a foto para sua proteção e para a conferência da loja.</p>
+      <div class="xs muted" id="foto-entrega-info"></div>
       <button class="btn btn-primary btn-block" onclick="confirmarEntrega()">Confirmar entrega</button>
       <p class="small muted center">Sem o codigo do cliente a entrega nao e confirmada. Depois de finalizada, a corrida nao volta atras.</p>
     </div>
@@ -299,6 +303,7 @@
     el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
   }
   function codigoDoPedido(p) { if (!p) return ''; var c = p.codigo_entrega || p.codigo || p.codigoEntrega; return c ? String(c) : ''; }
+  function horarioProblema(s) { if (!s) return ''; var d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(String(s)) ? s : String(s).replace(' ','T')+'Z'); return isNaN(d.getTime()) ? String(s) : d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
   function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
 
   function tremTk() { return window.api && typeof api.tokenAtual === 'function' ? api.tokenAtual() : ''; }
@@ -321,7 +326,7 @@
 
   /* ---------- estado ---------- */
   var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null, REPASSES = [];
-  var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null;
+  var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null;
 
   var VITRINE = {
     usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
@@ -828,7 +833,7 @@
         // mesmo enquanto está olhando "Minhas corridas" ou "Ganhos".
         var antes = CORRIDAS.length;
         var calls = [carregarCorridas(), carregarGanhos()];
-        if (tab === 'minhas') calls.push(carregarMinhas());
+        if (tab === 'minhas' || MINHAS.length) calls.push(carregarMinhas());
         await Promise.all(calls);
         if (CORRIDAS.length > antes && tab !== 'disponiveis') {
           try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
@@ -910,6 +915,7 @@
         '<span class="tag brand">' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</span></div>' +
         '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
+        (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
         ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
@@ -968,19 +974,48 @@
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
         (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
         botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
+        (!entregue && c.entrega==='entrega' && c.itens && c.itens.length ? '<div class="conferencia-retirada"><b><i class="fa-solid fa-clipboard-check"></i> Conferir na retirada</b><p class="xs">Marque cada item com a loja antes de sair. Isso ajuda a não esquecer bebida, sabor ou adicional.</p>'+c.itens.map(function(i){var key=String(i.id||i.produto_id||i.nome),checked=!!(CHECKLIST_CORRIDAS[c.id]&&CHECKLIST_CORRIDAS[c.id][key]);return '<label class="entrega-item-check"><input type="checkbox" '+(checked?'checked':'')+' onchange="marcarItemRetirada('+c.id+',\''+esc(key)+'\',this.checked)"><span><b>'+(i.qty||1)+'×</b> '+esc(i.nome||'Item')+'</span></label>';}).join('')+'</div>' : '') +
+        (!entregue ? '<button type="button" class="btn btn-ghost btn-sm" onclick="alternarDevolverCorrida('+c.id+')"><i class="fa-solid fa-arrow-rotate-left"></i> Devolver corrida à fila</button><div class="problema-entrega-opcoes hidden" id="devolver-corrida-'+c.id+'"><span class="xs muted">Escolha o motivo para avisar a loja, o cliente e o gestor:</span><div class="row wrap"><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'pneu\')">Pneu furou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'bateria\')">Bateria acabou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'transito\')">Trânsito travado</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'outro\')">Outro motivo</button></div></div>' : '') +
         (entregue ? '' :
           '<div class="codigo-box">' +
             '<div><div class="xs muted">Codigo do cliente</div><b class="small">Peca os 4 digitos na porta</b></div>' +
             (codigo ? '<span class="codigo">' + (typeof esc==='function'?esc(codigo):codigo) + '</span>' : '<span class="xs muted">Aparece ao sair para entrega</span>') +
           '</div>') +
+        (!entregue ? (c.problema_entregador ? '<div class="notice entrega-problema-aviso"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Problema avisado: '+esc(c.problema_entregador.descricao)+'</b><div class="xs">Registrado em '+esc(horarioProblema(c.problema_entregador.criado_em))+'</div></div></div>' : '') +
+          '<button type="button" class="btn btn-ghost btn-sm btn-problema-entrega" onclick="alternarProblemaEntrega('+c.id+')"><i class="fa-solid fa-circle-exclamation"></i> Tive um problema</button>'+
+          '<div class="problema-entrega-opcoes hidden" id="problema-entrega-'+c.id+'"><span class="xs muted">Escolha o motivo para avisar a loja e o gestor:</span><div class="row wrap">'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'cliente_nao_atendeu\')">Cliente não atendeu</button>'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'endereco_incompleto\')">Endereço incompleto</button>'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'loja_atrasou\')">Loja atrasou</button>'+
+          '</div></div>' : '') +
         '<div class="row between sep"><b>' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</b>' + acao + '</div>' +
         (entregue ? '<div class="xs muted center" style="margin-top:8px">Finalizada. Esta corrida nao volta atras.</div>' : '') +
       '</div>';
     }).join('');
   }
 
+  function alternarProblemaEntrega(id) {
+    var box=document.getElementById('problema-entrega-'+id);
+    if(box)box.classList.toggle('hidden');
+  }
+  function marcarItemRetirada(id,key,checked){if(!CHECKLIST_CORRIDAS[id])CHECKLIST_CORRIDAS[id]={};CHECKLIST_CORRIDAS[id][key]=!!checked;}
+  function alternarDevolverCorrida(id){var box=document.getElementById('devolver-corrida-'+id);if(box)box.classList.toggle('hidden');}
+  async function devolverCorrida(id,motivo){if(modoVitrine)return toast('A devolução fica disponível no app conectado.');try{await tremIr('/api/entregador/devolver',{method:'POST',body:{pedido_id:id,motivo:motivo}});await Promise.all([carregarMinhas(),carregarCorridas()]);trocarTab('disponiveis');toast('Corrida devolvida à fila. Loja, cliente e gestor foram avisados.');}catch(e){toast(e.message||'Não consegui devolver a corrida.');}}
+  async function avisarProblemaEntrega(id,motivo) {
+    var c=MINHAS.find(function(x){return Number(x.id)===Number(id)});
+    if(!c)return toast('Corrida não encontrada. Atualize a lista.');
+    if(modoVitrine){c.problema_entregador={descricao:({cliente_nao_atendeu:'Cliente não atendeu',endereco_incompleto:'Endereço incompleto',loja_atrasou:'Loja atrasou'})[motivo],criado_em:new Date().toLocaleString('pt-BR')};pintarMinhas();return toast('Problema registrado na demonstração.');}
+    try{await tremIr('/api/entregador/problema',{method:'POST',body:{pedido_id:id,motivo:motivo}});await carregarMinhas();toast('Aviso registrado. A loja e o gestor foram notificados.');}
+    catch(e){toast(e.message||'Não consegui registrar o problema.');}
+  }
+
   async function mudarStatus(id, status) {
+    if(status==='Saiu para Entrega'){
+      var corrida=MINHAS.find(function(x){return Number(x.id)===Number(id)}),pendentes=(corrida&&corrida.itens||[]).filter(function(i){var k=String(i.id||i.produto_id||i.nome);return !(CHECKLIST_CORRIDAS[id]&&CHECKLIST_CORRIDAS[id][k]);});
+      if(pendentes.length)return toast('Confira e marque todos os itens com a loja antes de sair.');
+    }
     if (modoVitrine) {
       var c = MINHAS.find(function (x) { return x.id === id; });
       if (c) { c.status = status; if (!codigoDoPedido(c)) c.codigo_entrega = '4821'; }
@@ -997,6 +1032,7 @@
   /* ---------- entrega por codigo ---------- */
   function abrirEntrega(id) {
     entregaId = id;
+    fotoComprovanteEntrega=null;var fotoInput=document.getElementById('foto-entrega-input'),fotoInfo=document.getElementById('foto-entrega-info');if(fotoInput)fotoInput.value='';if(fotoInfo)fotoInfo.textContent='';
     var c = MINHAS.find(function (x) { return x.id === id; });
     document.getElementById('entrega-info').innerHTML = 'Corrida #' + id + ' - ' + (typeof esc==='function'?esc((c && c.cliente_nome) || 'Cliente'):c.cliente_nome) +
       '. Peca os 4 digitos que o cliente recebeu no pedido.';
@@ -1021,15 +1057,18 @@
 
     try {
       await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: entregaId, status:'Concluído', codigo: digitado } });
+      var erroFoto='';if(fotoComprovanteEntrega)try{await tremIr('/api/entregador/comprovante?pedido_id='+encodeURIComponent(entregaId),{method:'POST',body:fotoComprovanteEntrega,headers:{'Content-Type':fotoComprovanteEntrega.type||'image/jpeg'}});}catch(eFoto){erroFoto=eFoto.message||'foto não enviada';}
+      fotoComprovanteEntrega=null;var fi=document.getElementById('foto-entrega-input'),ft=document.getElementById('foto-entrega-info');if(fi)fi.value='';if(ft)ft.textContent='';
       fecharEntrega();
       await Promise.all([carregarMinhas(), carregarCorridas(), carregarGanhos()]);
-      if (typeof toast === 'function') toast('Entrega confirmada. Bom trabalho!');
+      if (typeof toast === 'function') toast(erroFoto?'Entrega confirmada; não consegui anexar a foto: '+erroFoto:'Entrega confirmada. Bom trabalho!');
     } catch (e) {
       if (e.status === 409 || /codigo/i.test(e.message || '')) { if (typeof toast === 'function') toast('Codigo incorreto. Peca ao cliente para conferir.'); }
       else if (semRota(e)) { if (typeof toast === 'function') toast('A rota de confirmar entrega ainda nao esta publicada no Worker.'); }
       else { if (typeof toast === 'function') toast(e.message); }
     }
   }
+  function selecionarFotoEntrega(ev){var f=ev.target.files&&ev.target.files[0],info=document.getElementById('foto-entrega-info');if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toast('Escolha uma foto JPEG, PNG ou WebP.');if(f.size>6*1024*1024)return toast('A foto precisa ter até 6 MB.');fotoComprovanteEntrega=f;if(info)info.textContent='Foto pronta: '+f.name+' · opcional, será anexada ao confirmar.';}
 
   /* ---------- perfil ---------- */
   function pintarPerfil() {
@@ -1111,9 +1150,15 @@
   window.carregarMinhas = carregarMinhas;
   window.aceitar = aceitar;
   window.mudarStatus = mudarStatus;
+  window.alternarProblemaEntrega = alternarProblemaEntrega;
+  window.avisarProblemaEntrega = avisarProblemaEntrega;
+  window.marcarItemRetirada = marcarItemRetirada;
+  window.alternarDevolverCorrida = alternarDevolverCorrida;
+  window.devolverCorrida = devolverCorrida;
   window.abrirEntrega = abrirEntrega;
   window.fecharEntrega = fecharEntrega;
   window.confirmarEntrega = confirmarEntrega;
+  window.selecionarFotoEntrega = selecionarFotoEntrega;
   window.verComprovanteRepasse = verComprovanteRepasse;
   window.fecharComprovanteRepasse = fecharComprovanteRepasse;
   window.confirmarComprovanteRepasse = confirmarComprovanteRepasse;
