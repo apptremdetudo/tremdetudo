@@ -723,7 +723,7 @@ function pintarPedidos() {
       return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
         '<span class="muted">' + brl(tremReais(i.preco_centavos) * (i.qty || 1)) + '</span></div>'+
         (i.troca_pendente ? '<span class="tag brand" style="margin:2px 5px 6px 0">Aguardando cliente: troca por '+esc(i.troca_pendente.nome_substituto)+' ou remover</span>' : (i.id && !fim && g.status!=='Cancelado' ? '<button type="button" class="btn btn-soft btn-xs" style="margin:2px 5px 6px 0" onclick="proporTrocaItem('+Number(i.id)+','+Number(i.pedido_id)+')"><i class="fa-solid fa-arrow-right-arrow-left"></i> Propor troca</button>' : ''))+
-        (i.produto_id && !fim && g.status!=='Cancelado' ? (i.esgotado_ate ? '<button type="button" class="btn btn-ghost btn-xs" style="margin:2px 0 6px;opacity:.55" disabled aria-disabled="true"><i class="fa-solid fa-circle-check"></i> Esgotado hoje</button>' : '<button type="button" class="btn btn-ghost btn-xs" style="margin:2px 0 6px" onclick="esgotarProdutoHoje('+Number(i.produto_id)+',this)"><i class="fa-solid fa-box-open"></i> Esgotado hoje</button>') : '');
+        (i.produto_id && !fim && g.status!=='Cancelado' ? (i.esgotado_ate ? '<button type="button" class="btn btn-soft btn-xs" style="margin:2px 0 6px" onclick="restaurarProdutoHoje('+Number(i.produto_id)+',this)"><i class="fa-solid fa-rotate-left"></i> Voltar ao estoque</button>' : '<button type="button" class="btn btn-ghost btn-xs" style="margin:2px 0 6px" onclick="esgotarProdutoHoje('+Number(i.produto_id)+',this)"><i class="fa-solid fa-box-open"></i> Esgotado hoje</button>') : '');
     }).join('');
     return '<div class="card ' + (novo ? 'new' : '') + (fim ? ' fim' : '') + '">' +
       '<div class="row between"><b>#' + g.ids.join(' + #') + ' - ' + esc(g.cliente || 'Cliente') + '</b>' +
@@ -752,7 +752,9 @@ function pintarPedidos() {
   }).join('');
   avisarPagamento(grupos);
 }
-async function esgotarProdutoHoje(id,botao){if(modoVitrine){toast('A pausa rápida fica disponível no app conectado.');return;}if(botao){botao.disabled=true;botao.setAttribute('aria-disabled','true');botao.innerHTML='<i class="fa-solid fa-circle-check"></i> Marcando como esgotado…';}try{await tremIr('/api/comerciante/produtos/esgotado',{method:'POST',body:{produto_id:id}});toast('Produto pausado até amanhã.');await Promise.all([carregarPedidos(),carregarProdutos()]);}catch(e){if(botao){botao.disabled=false;botao.removeAttribute('aria-disabled');botao.innerHTML='<i class="fa-solid fa-box-open"></i> Esgotado hoje';}toast(e.message||'Não consegui pausar o produto.');}}
+async function esgotarProdutoHoje(id,botao){return alterarPausaProdutoHoje(id,true,botao);}
+async function restaurarProdutoHoje(id,botao){return alterarPausaProdutoHoje(id,false,botao);}
+async function alterarPausaProdutoHoje(id,esgotado,botao){if(modoVitrine){toast('A pausa rápida fica disponível no app conectado.');return;}var textoOriginal=botao&&botao.textContent;if(botao){botao.disabled=true;botao.setAttribute('aria-disabled','true');botao.textContent=esgotado?'Marcando como esgotado…':'Voltando ao estoque…';}try{await tremIr('/api/comerciante/produtos/esgotado',{method:'POST',body:{produto_id:id,esgotado:esgotado}});toast(esgotado?'Produto pausado até amanhã.':'Produto disponível novamente.');await Promise.all([carregarPedidos(),carregarProdutos()]);}catch(e){if(botao){botao.disabled=false;botao.removeAttribute('aria-disabled');botao.textContent=textoOriginal|| (esgotado?'Esgotado hoje':'Voltar ao estoque');}toast(e.message||'Não consegui atualizar a disponibilidade.');}}
 async function proporTrocaItem(itemId,pedidoId){var nome=prompt('Qual item do mesmo valor você oferece no lugar? O cliente também poderá remover só este item.');if(!nome||!nome.trim())return;try{await tremIr('/api/comerciante/pedidos/troca',{method:'POST',body:{pedido_id:pedidoId,pedido_item_id:itemId,nome_substituto:nome.trim()}});toast('Opção de troca enviada ao cliente.');await carregarPedidos();}catch(e){toast(e.message||'Não consegui enviar a opção.');}}
 
 var PAG_VISTOS = {};
@@ -952,6 +954,7 @@ function pintarProdutos() {
       '<div class="acoes">' +
         '<button class="btn btn-ghost btn-xs" onclick="editarProduto(' + it.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
         '<button class="btn btn-soft btn-xs" onclick="copiarProduto(' + it.id + ')"><i class="fa-solid fa-copy"></i> Copiar</button>' +
+        (it.esgotado_ate ? '<button class="btn btn-soft btn-xs" onclick="restaurarProdutoHoje('+it.id+',this)"><i class="fa-solid fa-rotate-left"></i> Voltar ao estoque</button>' : '<button class="btn btn-ghost btn-xs" onclick="esgotarProdutoHoje('+it.id+',this)"><i class="fa-solid fa-box-open"></i> Esgotado hoje</button>') +
         '<button class="btn btn-soft btn-xs" onclick="alternarProduto(' + it.id + ', ' + (ativo ? 'false' : 'true') + ')">' + (ativo ? 'Pausar' : 'Ativar') + '</button>' +
         '<button class="btn btn-perigo btn-xs" onclick="excluirProduto(' + it.id + ')"><i class="fa-solid fa-trash"></i> Excluir</button>' +
       '</div></div>' +
@@ -1418,5 +1421,6 @@ document.addEventListener('click', function (ev) {
 <!-- ===== INÍCIO: Degradê e enfeites ===== -->
 <script src="trem-enfeites.js"></script>
 <!-- ===== FIM: Degradê e enfeites ===== -->
+<script src="trem-abas-recolher.js"></script>
 </body>
 </html>

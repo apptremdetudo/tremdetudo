@@ -921,7 +921,7 @@
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
         botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
-        '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">' + (c.devolvida_por_mim?'Retomar minha corrida':'Aceitar corrida') + '</button>' +
+        (c.liberada_para_aceite ? '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">' + (c.devolvida_por_mim?'Retomar minha corrida':'Aceitar corrida') + '</button>' : '<div class="notice" style="margin-top:12px"><i class="fa-solid fa-hourglass-half"></i><div><b>Aguardando confirmação do pagamento pela loja</b><div class="xs">A corrida ficará disponível para aceite assim que a loja confirmar.</div></div></div>') +
       '</div>';
     }).join('');
   }
@@ -1184,5 +1184,6 @@
 <!-- ===== INÍCIO: Degradê e enfeites ===== -->
 <script src="trem-enfeites.js"></script>
 <!-- ===== FIM: Degradê e enfeites ===== -->
+<script src="trem-abas-recolher.js"></script>
 </body>
 </html>
