@@ -326,7 +326,7 @@
 
   /* ---------- estado ---------- */
   var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null, REPASSES = [];
-  var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null;
+  var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null, fotoComprovanteEntregaId = null;
 
   var VITRINE = {
     usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
@@ -914,13 +914,14 @@
         '<div class="row between"><b>#' + c.id + ' - ' + (typeof esc==='function'?esc(c.loja_nome || 'Loja'):c.loja_nome) + '</b>' +
         '<span class="tag brand">' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</span></div>' +
         '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
+        (c.devolvida_por_mim ? '<div class="notice"><i class="fa-solid fa-arrow-rotate-left"></i><div><b>Você devolveu esta corrida</b><div class="xs">Se já resolveu o problema e ninguém a aceitou, pode pegá-la novamente.</div></div></div>' : '') +
         '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
         (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
         ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
         botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
-        '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">Aceitar corrida</button>' +
+        '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">' + (c.devolvida_por_mim?'Retomar minha corrida':'Aceitar corrida') + '</button>' +
       '</div>';
     }).join('');
   }
@@ -976,7 +977,7 @@
         (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
         (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
         botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
-        (!entregue && c.entrega==='entrega' && c.itens && c.itens.length ? '<div class="conferencia-retirada"><b><i class="fa-solid fa-clipboard-check"></i> Conferir na retirada</b><p class="xs">Marque cada item com a loja antes de sair. Isso ajuda a não esquecer bebida, sabor ou adicional.</p>'+c.itens.map(function(i){var key=String(i.id||i.produto_id||i.nome),checked=!!(CHECKLIST_CORRIDAS[c.id]&&CHECKLIST_CORRIDAS[c.id][key]);return '<label class="entrega-item-check"><input type="checkbox" '+(checked?'checked':'')+' onchange="marcarItemRetirada('+c.id+',\''+esc(key)+'\',this.checked)"><span><b>'+(i.qty||1)+'×</b> '+esc(i.nome||'Item')+'</span></label>';}).join('')+'</div>' : '') +
+        (!entregue && c.entrega==='entrega' && c.itens && c.itens.length ? '<div class="conferencia-retirada"><b><i class="fa-solid fa-clipboard-check"></i> Conferir na retirada</b><p class="xs">Marque cada item com a loja antes de sair. Isso ajuda a não esquecer itens do pedido para trás.</p>'+c.itens.map(function(i){var key=String(i.id||i.produto_id||i.nome),checked=!!(CHECKLIST_CORRIDAS[c.id]&&CHECKLIST_CORRIDAS[c.id][key]);return '<label class="entrega-item-check"><input type="checkbox" '+(checked?'checked':'')+' onchange="marcarItemRetirada('+c.id+',\''+esc(key)+'\',this.checked)"><span><b>'+(i.qty||1)+'×</b> '+esc(i.nome||'Item')+'</span></label>';}).join('')+'</div>' : '') +
         (!entregue ? '<button type="button" class="btn btn-ghost btn-sm" onclick="alternarDevolverCorrida('+c.id+')"><i class="fa-solid fa-arrow-rotate-left"></i> Devolver corrida à fila</button><div class="problema-entrega-opcoes hidden" id="devolver-corrida-'+c.id+'"><span class="xs muted">Escolha o motivo para avisar a loja, o cliente e o gestor:</span><div class="row wrap"><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'pneu\')">Pneu furou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'bateria\')">Bateria acabou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'transito\')">Trânsito travado</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'outro\')">Outro motivo</button></div></div>' : '') +
         (entregue ? '' :
           '<div class="codigo-box">' +
@@ -990,6 +991,7 @@
             '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'endereco_incompleto\')">Endereço incompleto</button>'+
             '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'loja_atrasou\')">Loja atrasou</button>'+
           '</div></div>' : '') +
+        (saiu ? '<label class="btn btn-soft btn-sm" style="margin-top:8px"><i class="fa-solid fa-camera"></i> Anexar foto opcional<input type="file" accept="image/jpeg,image/png,image/webp" hidden data-pedido="'+c.id+'" onchange="selecionarFotoEntrega(event)"></label><div class="xs muted" id="foto-entrega-lista-info-'+c.id+'">'+(fotoComprovanteEntregaId===Number(c.id)?'Foto pronta para anexar ao confirmar.':'Use se deixar o pedido na portaria; a foto fica como comprovante para sua proteção e da loja.')+'</div>' : '') +
         '<div class="row between sep"><b>' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</b>' + acao + '</div>' +
         (entregue ? '<div class="xs muted center" style="margin-top:8px">Finalizada. Esta corrida nao volta atras.</div>' : '') +
       '</div>';
@@ -1032,7 +1034,8 @@
   /* ---------- entrega por codigo ---------- */
   function abrirEntrega(id) {
     entregaId = id;
-    fotoComprovanteEntrega=null;var fotoInput=document.getElementById('foto-entrega-input'),fotoInfo=document.getElementById('foto-entrega-info');if(fotoInput)fotoInput.value='';if(fotoInfo)fotoInfo.textContent='';
+    if(fotoComprovanteEntregaId!==null&&Number(fotoComprovanteEntregaId)!==Number(id)){fotoComprovanteEntrega=null;fotoComprovanteEntregaId=null;}
+    var fotoInput=document.getElementById('foto-entrega-input'),fotoInfo=document.getElementById('foto-entrega-info');if(fotoInput)fotoInput.dataset.pedido=id;if(fotoInfo)fotoInfo.textContent=fotoComprovanteEntregaId===Number(id)?'Foto pronta para anexar ao confirmar.':'';
     var c = MINHAS.find(function (x) { return x.id === id; });
     document.getElementById('entrega-info').innerHTML = 'Corrida #' + id + ' - ' + (typeof esc==='function'?esc((c && c.cliente_nome) || 'Cliente'):c.cliente_nome) +
       '. Peca os 4 digitos que o cliente recebeu no pedido.';
@@ -1058,7 +1061,7 @@
     try {
       await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: entregaId, status:'Concluído', codigo: digitado } });
       var erroFoto='';if(fotoComprovanteEntrega)try{await tremIr('/api/entregador/comprovante?pedido_id='+encodeURIComponent(entregaId),{method:'POST',body:fotoComprovanteEntrega,headers:{'Content-Type':fotoComprovanteEntrega.type||'image/jpeg'}});}catch(eFoto){erroFoto=eFoto.message||'foto não enviada';}
-      fotoComprovanteEntrega=null;var fi=document.getElementById('foto-entrega-input'),ft=document.getElementById('foto-entrega-info');if(fi)fi.value='';if(ft)ft.textContent='';
+      fotoComprovanteEntrega=null;fotoComprovanteEntregaId=null;var fi=document.getElementById('foto-entrega-input'),ft=document.getElementById('foto-entrega-info');if(fi)fi.value='';if(ft)ft.textContent='';
       fecharEntrega();
       await Promise.all([carregarMinhas(), carregarCorridas(), carregarGanhos()]);
       if (typeof toast === 'function') toast(erroFoto?'Entrega confirmada; não consegui anexar a foto: '+erroFoto:'Entrega confirmada. Bom trabalho!');
@@ -1068,7 +1071,7 @@
       else { if (typeof toast === 'function') toast(e.message); }
     }
   }
-  function selecionarFotoEntrega(ev){var f=ev.target.files&&ev.target.files[0],info=document.getElementById('foto-entrega-info');if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toast('Escolha uma foto JPEG, PNG ou WebP.');if(f.size>6*1024*1024)return toast('A foto precisa ter até 6 MB.');fotoComprovanteEntrega=f;if(info)info.textContent='Foto pronta: '+f.name+' · opcional, será anexada ao confirmar.';}
+  function selecionarFotoEntrega(ev){var f=ev.target.files&&ev.target.files[0],pedido=Number(ev.target.dataset.pedido||entregaId)||null,info=document.getElementById('foto-entrega-info'),lista=pedido&&document.getElementById('foto-entrega-lista-info-'+pedido);if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toast('Escolha uma foto JPEG, PNG ou WebP.');if(f.size>6*1024*1024)return toast('A foto precisa ter até 6 MB.');fotoComprovanteEntrega=f;fotoComprovanteEntregaId=pedido;if(info)info.textContent='Foto pronta: '+f.name+' · será anexada ao confirmar.';if(lista)lista.textContent='Foto pronta para anexar ao confirmar.';}
 
   /* ---------- perfil ---------- */
   function pintarPerfil() {

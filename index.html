@@ -1874,6 +1874,9 @@ function cartaoPedido(o) {
   var idx = ORDER_FLOW.indexOf(o.status);
   var fim = o.status === 'Concluído';
   var codigo = codigoDoPedido(o);
+  var avisoEntrega=o.aviso_entrega;
+  var avisoEntregaHtml=avisoEntrega?'<div class="notice aviso-atraso-cliente"><i class="fa-solid fa-triangle-exclamation"></i><div><b>'+(avisoEntrega.categoria==='corrida_devolvida'?'Atraso na entrega':'Atualização da entrega')+'</b><div class="small">'+(avisoEntrega.categoria==='corrida_devolvida'?'O entregador teve um imprevisto. A corrida voltou para a fila e estamos procurando outro entregador. ':'O entregador avisou: ')+esc(avisoEntrega.descricao||'')+'</div><div class="xs">Aviso registrado em '+esc(horaPedidoLocal(avisoEntrega.criado_em))+'</div></div></div>':'';
+  var trocoHtml=o.pagamento==='Dinheiro'&&['Novo Pedido','Em Preparo','Saiu para Entrega'].includes(o.status)?'<div class="notice aviso-troco-cliente"><i class="fa-solid fa-money-bill-wave"></i><div><b>'+(o.troco_para_centavos?'Troco solicitado: '+brl(o.troco_para_centavos/100):'Nenhum troco solicitado')+'</b><button class="btn btn-soft btn-xs" style="margin-top:6px" onclick="atualizarTrocoCliente('+o.id+')">Alterar valor de troco</button></div></div>':'';
   var itens = (o.itens || []).map(function (i) {
     var troca=(o.trocas_pendentes||[]).find(function(t){return Number(t.pedido_item_id)===Number(i.id)});
     return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
@@ -1883,6 +1886,8 @@ function cartaoPedido(o) {
   return '<div class="card ' + (fim ? 'fim' : '') + '">' +
     '<div class="row between"><b>' + esc(o.loja_nome || 'Loja') + ' <span class="muted small" style="font-weight:500">#' + o.id + '</span></b>' +
       '<span class="tag ' + (fim ? 'ok' : 'brand') + '">' + esc(o.status) + '</span></div>' +
+    avisoEntregaHtml +
+    trocoHtml +
     (itens ? '<div style="margin-top:8px">' + itens + '</div>' : '<p class="small muted" style="margin-top:6px">' + esc(o.itens_texto || '') + '</p>') +
     trocas +
     '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' +
@@ -1894,12 +1899,12 @@ function cartaoPedido(o) {
     (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div><div class="row" style="margin-top:8px"><button class="btn btn-soft btn-sm grow" onclick="avaliarPedidoCliente(' + o.id + ')"><i class="fa-solid fa-star"></i> Avaliar</button><button class="btn btn-ghost btn-sm grow" onclick="relatarProblemaPedido(' + o.id + ')"><i class="fa-solid fa-life-ring"></i> Relatar problema</button></div>'
          : '<div class="stack" style="margin-top:10px">' +
            (o.status === 'Saiu para Entrega' && o.entrega !== 'retirada' ? '<button class="btn btn-soft btn-block btn-sm" onclick="abrirRastreamentoPedido(' + o.id + ')"><i class="fa-solid fa-map-location-dot"></i> Acompanhar entregador</button>' : '') +
-           (o.pagamento === 'Dinheiro' ? '<button class="btn btn-soft btn-block btn-sm" onclick="atualizarTrocoCliente('+o.id+')"><i class="fa-solid fa-money-bill-wave"></i> Atualizar troco · agora '+brl((o.troco_para_centavos||0)/100)+'</button>' : '') +
            (o.status === 'Saiu para Entrega' ? '<button class="btn btn-soft btn-block btn-sm" disabled style="opacity:.5">Pedido a caminho: não aceita mais itens</button>' : '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
            ((o.status === 'Novo Pedido' || o.status === 'Em Preparo') ? '<button class="btn btn-soft btn-block btn-sm" onclick="editarPedidoCliente(' + o.id + ')">Alterar endereço ou instruções</button><button class="btn btn-perigo btn-block btn-sm" onclick="cancelarPedidoCliente(' + o.id + ')">Cancelar pedido</button>' : '') +
          '</div>')) +
   '</div>';
 }
+function horaPedidoLocal(s){if(!s)return '';var d=new Date(/[zZ]|[+-]\d\d:\d\d$/.test(String(s))?s:String(s).replace(' ','T')+'Z');return isNaN(d.getTime())?String(s):d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
 async function responderTrocaPedido(pedidoId,trocaId,acao){try{await window.api.ir('/api/pedidos/troca/responder',{method:'POST',body:{pedido_id:pedidoId,troca_id:trocaId,acao:acao}});await renderOrders();toast(acao==='trocar'?'Troca confirmada pelo mesmo valor.':'Item removido e total atualizado. Se já pagou, a loja ajustará a diferença.');}catch(e){toast(e.message||'Não consegui atualizar a opção.');}}
 async function atualizarTrocoCliente(id){var p=(MEUS_PEDIDOS||[]).find(function(x){return Number(x.id)===Number(id)});if(!p)return;var s=prompt('Informe o valor para o qual precisa de troco (ex.: 50,00):',((p.troco_para_centavos||0)/100).toFixed(2).replace('.',','));if(s===null)return;var raw=String(s).replace(/[^0-9,.-]/g,'');if(raw.indexOf(',')>=0)raw=raw.replace(/\./g,'').replace(',','.');var n=Number(raw);if(!Number.isFinite(n)||n*100<p.total_centavos)return toast('O valor precisa cobrir o total do pedido.');try{await window.api.ir('/api/pedidos/troco',{method:'POST',body:{pedido_id:id,troco_para_centavos:Math.round(n*100)}});await renderOrders();toast('Troco atualizado e enviado ao entregador.');}catch(e){toast(e.message||'Não consegui atualizar o troco.');}}
 var rastreioTimer=null;
