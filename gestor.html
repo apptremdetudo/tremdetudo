@@ -126,7 +126,7 @@ document.addEventListener('change', function (ev) {
         <button data-tab="temas" onclick="trocarTab('temas')">Temas</button>
         <button data-tab="acessos" onclick="trocarTab('acessos')">Acessos</button>
         <button data-tab="cupons" onclick="trocarTab('cupons')">Cupons</button>
-        <button data-tab="achados" onclick="trocarTab('achados')">Achados e perdidos</button>
+        <button type="button" data-tab="achados" aria-controls="tab-achados" onclick="trocarTab('achados')"><i class="fa-solid fa-magnifying-glass-location"></i> Achados e perdidos</button>
       </div>
 
 <!-- ===== INÍCIO: Aba Acessos (HTML) ===== -->
@@ -489,11 +489,14 @@ function alternarCadastroEntregador() {
 }
 
 function trocarTab(t) {
-  ['lojas','entregadores','bairro','nova','temas','acessos','cupons','achados'].forEach(function (x) { var el=$('tab-' + x); if(el)el.classList.toggle('hidden', x !== t); });
+  var abas=['lojas','entregadores','bairro','nova','temas','acessos','cupons','achados'];
+  abas.forEach(function (x) { var el=$('tab-' + x); if(el)el.classList.toggle('hidden', x !== t); });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+  var alvo=$('tab-'+t);if(alvo)alvo.scrollIntoView({block:'start',behavior:'smooth'});
   if (t === 'entregadores') initFormEntregadorGestor();
   if (t === 'achados') carregarAchadosGestor();
 }
+window.trocarTab=trocarTab;
 
 async function selecionarFotoAchado(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;try{var blob=await reduzirImagem(f);fotoAchado={blob:blob,url:URL.createObjectURL(blob)};$('achado-foto-preview').innerHTML='<img src="'+fotoAchado.url+'" alt="Foto do item encontrado" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';}catch(e){toast(e.message||'Não consegui preparar a foto.');}}
 function limparFormAchado(){fotoAchado=null;$('achado-foto-input').value='';$('achado-foto-preview').innerHTML='<i class="fa-solid fa-camera"></i><span>Adicionar foto</span>';$('achado-item').value='';$('achado-local').value='';$('achado-telefone').value='';}
