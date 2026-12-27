@@ -129,6 +129,20 @@ document.addEventListener('change', function (ev) {
         <button type="button" data-tab="achados" aria-controls="tab-achados" onclick="trocarTab('achados')"><i class="fa-solid fa-magnifying-glass-location"></i> Achados e perdidos</button>
       </div>
 
+      <section id="tab-achados" class="stack hidden" aria-label="Achados e perdidos">
+        <div class="card stack">
+          <h2 class="h2">Publicar item encontrado</h2>
+          <p class="small muted">A publicação aparecerá em Utilidade &gt; Achados e perdidos no app dos clientes.</p>
+          <input type="file" id="achado-foto-input" class="hidden" accept="image/*" onchange="selecionarFotoAchado(event)">
+          <button type="button" class="photo-box" id="achado-foto-preview" style="width:100%;height:180px" onclick="document.getElementById('achado-foto-input').click()"><i class="fa-solid fa-camera"></i><span>Adicionar foto</span></button>
+          <label class="small">O que foi encontrado?<input id="achado-item" class="field" maxlength="120" placeholder="Ex.: molho de chaves com chaveiro vermelho"></label>
+          <label class="small">Onde foi encontrado?<input id="achado-local" class="field" maxlength="180" placeholder="Ex.: Praça da Matriz, perto do ponto de ônibus"></label>
+          <label class="small">Telefone de quem encontrou<input id="achado-telefone" class="field" type="tel" inputmode="tel" maxlength="24" placeholder="(37) 99999-9999"></label>
+          <div class="row"><button class="btn btn-primary grow" onclick="salvarAchado()">Publicar</button><button class="btn btn-ghost" onclick="limparFormAchado()">Limpar</button></div>
+        </div>
+        <div class="stack" id="achados-gestor-lista"><p class="small muted">Suas publicações aparecerão aqui.</p></div>
+      </section>
+
 <!-- ===== INÍCIO: Aba Acessos (HTML) ===== -->
       <section id="tab-acessos" class="stack hidden">
         <div class="card stack">
@@ -169,20 +183,6 @@ document.addEventListener('change', function (ev) {
         <div id="gc-lista" class="stack"></div>
       </section>
 <!-- ===== FIM: Aba Cupons (HTML) ===== -->
-
-      <section id="tab-achados" class="stack hidden">
-        <div class="card stack">
-          <h2 class="h2">Publicar item encontrado</h2>
-          <p class="small muted">A publicação aparecerá em Utilidade &gt; Achados e perdidos no app dos clientes.</p>
-          <input type="file" id="achado-foto-input" class="hidden" accept="image/*" onchange="selecionarFotoAchado(event)">
-          <button type="button" class="photo-box" id="achado-foto-preview" style="width:100%;height:180px" onclick="document.getElementById('achado-foto-input').click()"><i class="fa-solid fa-camera"></i><span>Adicionar foto</span></button>
-          <label class="small">O que foi encontrado?<input id="achado-item" class="field" maxlength="120" placeholder="Ex.: molho de chaves com chaveiro vermelho"></label>
-          <label class="small">Onde foi encontrado?<input id="achado-local" class="field" maxlength="180" placeholder="Ex.: Praça da Matriz, perto do ponto de ônibus"></label>
-          <label class="small">Telefone de quem encontrou<input id="achado-telefone" class="field" type="tel" inputmode="tel" maxlength="24" placeholder="(37) 99999-9999"></label>
-          <div class="row"><button class="btn btn-primary grow" onclick="salvarAchado()">Publicar</button><button class="btn btn-ghost" onclick="limparFormAchado()">Limpar</button></div>
-        </div>
-        <div class="stack" id="achados-gestor-lista"></div>
-      </section>
 
       <!-- TEMAS -->
       <section id="tab-temas" class="stack hidden">
@@ -490,9 +490,9 @@ function alternarCadastroEntregador() {
 
 function trocarTab(t) {
   var abas=['lojas','entregadores','bairro','nova','temas','acessos','cupons','achados'];
-  abas.forEach(function (x) { var el=$('tab-' + x); if(el)el.classList.toggle('hidden', x !== t); });
+  abas.forEach(function (x) { var el=$('tab-' + x); if(el){var ocultar=x!==t;el.classList.toggle('hidden',ocultar);el.setAttribute('aria-hidden',ocultar?'true':'false');} });
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-  var alvo=$('tab-'+t);if(alvo)alvo.scrollIntoView({block:'start',behavior:'smooth'});
+  var alvo=$('tab-'+t);if(alvo&&typeof alvo.scrollIntoView==='function'){try{alvo.scrollIntoView({block:'start',behavior:'smooth'});}catch(_){}}
   if (t === 'entregadores') initFormEntregadorGestor();
   if (t === 'achados') carregarAchadosGestor();
 }
