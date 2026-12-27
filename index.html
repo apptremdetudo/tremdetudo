@@ -440,9 +440,9 @@
 </div>
 
 <!-- Utilidade pública -->
-<div class="overlay top hidden" id="utilidade-ov"><div class="sheet"><div class="sheet-head"><b class="h2">Utilidade pública</b><button class="iconbtn" onclick="fecharUtilidadePublica()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><div class="notice"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Emergência?</b><div class="xs">Ligue para o serviço público apropriado. Se houver risco imediato, ligue 190/192/193.</div></div></div><div class="card stack"><h3 class="h3">Emergência no Brasil</h3><a href="tel:190" class="row between"><b>Polícia Militar</b><b>190</b></a><a href="tel:192" class="row between"><b>SAMU</b><b>192</b></a><a href="tel:193" class="row between"><b>Bombeiros</b><b>193</b></a><a href="tel:191" class="row between"><b>Polícia Rodoviária Federal</b><b>191</b></a><a href="tel:199" class="row between"><b>Defesa Civil</b><b>199</b></a><a href="tel:197" class="row between"><b>Polícia Civil</b><b>197</b></a><a href="tel:188" class="row between"><b>CVV (apoio emocional)</b><b>188</b></a></div><!-- ===== INÍCIO: Card Transnova ===== -->
+<div class="overlay top hidden" id="utilidade-ov"><div class="sheet"><div class="sheet-head"><b class="h2">Utilidade pública</b><button class="iconbtn" onclick="fecharUtilidadePublica()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><div class="seg wrap" id="utilidade-tabs"><button class="on" data-utilidade="servicos" onclick="mostrarAbaUtilidade('servicos')">Serviços e emergência</button><button data-utilidade="achados" onclick="mostrarAbaUtilidade('achados')">Achados e perdidos</button></div><div id="utilidade-servicos"><div class="notice"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Emergência?</b><div class="xs">Ligue para o serviço público apropriado. Se houver risco imediato, ligue 190/192/193.</div></div></div><div class="card stack"><h3 class="h3">Emergência no Brasil</h3><a href="tel:190" class="row between"><b>Polícia Militar</b><b>190</b></a><a href="tel:192" class="row between"><b>SAMU</b><b>192</b></a><a href="tel:193" class="row between"><b>Bombeiros</b><b>193</b></a><a href="tel:191" class="row between"><b>Polícia Rodoviária Federal</b><b>191</b></a><a href="tel:199" class="row between"><b>Defesa Civil</b><b>199</b></a><a href="tel:197" class="row between"><b>Polícia Civil</b><b>197</b></a><a href="tel:188" class="row between"><b>CVV (apoio emocional)</b><b>188</b></a></div><!-- ===== INÍCIO: Card Transnova ===== -->
 <div class="card stack"><h3 class="h3">Ônibus Transnova</h3><button type="button" class="btn btn-primary btn-block" onclick="verHorariosOnibus()"><i class="fa-solid fa-clock"></i> Ver horários</button><div id="tt-onibus"></div><details><summary class="small bold">Linhas</summary><div class="stack" style="margin-top:8px"><div class="small"><b>01</b> - Novo Horizonte / Cidade Nova via São Geraldo</div><div class="small"><b>02</b> - Romeu Duarte / Gamas via Capão</div><div class="small"><b>03</b> - Romeu Duarte / Concesso Elias via Planalto</div><div class="small"><b>04</b> - Sunset / Maria Luiza / Santa Sara / Maria Rita</div><div class="small"><b>05</b> - Boa Vista / Veredas da Serra / Boa Vista via Jardim do Lago</div><div class="small"><b>07</b> - Concesso Elias / São José</div><div class="small"><b>08</b> - Rodoviária / Areias via Jardim do Lago</div><div class="small"><b>09</b> - Cafezal / Barretos via Pouso Alegre</div><div class="small"><b>10</b> - Dona Zeli / Cafezal / São José</div></div></details><a href="tel:+553732261396" class="row between"><span>Telefone</span><b>(37) 3226-1396</b></a><p class="xs muted">Av. Benjamim Martins do Espírito Santo, 2450 - São Sebastião. Horários publicados pelo site onibus.online, que não é o da empresa. Confirme antes de sair.</p></div>
-<!-- ===== FIM: Card Transnova ===== --><p class="xs muted">Números nacionais sujeitos a disponibilidade/localidade. Em caso de perigo imediato, procure também o serviço municipal.</p></div></div></div>
+<!-- ===== FIM: Card Transnova ===== --><p class="xs muted">Números nacionais sujeitos a disponibilidade/localidade. Em caso de perigo imediato, procure também o serviço municipal.</p></div><div id="utilidade-achados" class="stack hidden"><p class="small muted">Itens encontrados e publicados pelo gestor.</p><div id="utilidade-achados-lista" class="stack"></div></div></div></div></div>
 
 <!-- Acesso de parceiros -->
 <div class="overlay top hidden" id="parceiros-ov">
@@ -1160,6 +1160,7 @@ function storeRow(s) {
   var sub = s.type === 'agenda' ? (s.time || 'Agenda')
     : ((s.time || '') + (s.fee ? ' - Entrega ' + brl(s.fee) : ' - Entrega gratis'));
   var fav = isFav(s.id);
+  var horarioLoja = s.open ? (textoHorarioLoja(s) || 'Aberto agora') : 'Fechado agora';
   var reviews = (s.reviewsList || []).filter(function (a) { return a.comentario && String(a.comentario).trim(); }).slice(0, 2);
   return '<div class="store ' + (s.open ? '' : 'closed') + '" onclick="openStore(' + s.id + ')">' +
       marcaDaLoja(s, 'marca lg') +
@@ -1173,6 +1174,7 @@ function storeRow(s) {
           (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') +
           (s.type === 'agenda' ? '<span class="tag">Agenda</span>' : '') +
         '</div>' +
+        '<div class="xs ' + (s.open ? 'ok' : 'muted') + '" style="margin:4px 0 0 8px;font-weight:700"><i class="fa-solid ' + (s.open ? 'fa-clock' : 'fa-circle-minus') + '"></i> ' + esc(horarioLoja) + '</div>' +
         (reviews.length ? '<div class="store-reviews" style="width:100%;padding-left:8px">' + reviews.map(function (a) { return '<div class="xs"><span style="color:#f5a623">' + '★'.repeat(Math.max(1, Math.min(5, Number(a.nota) || 0))) + '</span> ' + (a.produtos ? '<b>'+esc(a.produtos)+':</b> ' : '') + esc(a.comentario) + '</div>'; }).join('') + '</div>' : '') +
       '</div>' +
       '<button class="fav-btn ' + (fav ? 'on' : '') + '" data-store="' + s.id + '" onclick="toggleFav(' + s.id + ', event)" aria-label="Favoritar">' +
@@ -1414,8 +1416,12 @@ async function enviarCadastroEntregador() {
   }
 }
 
-function abrirUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.remove('hidden');}
+var UTILIDADE_ACHADOS=[];
+function abrirUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.remove('hidden');mostrarAbaUtilidade('servicos');}
 function fecharUtilidadePublica(){var e=$('utilidade-ov');if(e)e.classList.add('hidden');}
+function mostrarAbaUtilidade(nome){var serv=$('utilidade-servicos'),ach=$('utilidade-achados');if(serv)serv.classList.toggle('hidden',nome!=='servicos');if(ach)ach.classList.toggle('hidden',nome!=='achados');document.querySelectorAll('#utilidade-tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.utilidade===nome)});if(nome==='achados')carregarAchadosUtilidade();}
+async function carregarAchadosUtilidade(){var host=$('utilidade-achados-lista');if(!host)return;host.innerHTML='<p class="small muted">Carregando publicações…</p>';try{var d=await window.api.ir('/api/utilidade/achados');UTILIDADE_ACHADOS=d.achados||[];pintarAchadosUtilidade();}catch(e){host.innerHTML='<div class="card small muted">Não consegui carregar os achados e perdidos agora. '+esc(e.message||'')+'</div>';}}
+function pintarAchadosUtilidade(){var host=$('utilidade-achados-lista');if(!host)return;if(!UTILIDADE_ACHADOS.length){host.innerHTML='<div class="card stack"><b>Nenhum item publicado</b><p class="small muted">Quando o gestor publicar um item encontrado, ele aparecerá aqui.</p></div>';return;}host.innerHTML=UTILIDADE_ACHADOS.map(function(a){var n=String(a.telefone||''),digits=n.replace(/\D/g,''),whats=digits?(/^(55)/.test(digits)?digits:'55'+digits):'';return '<article class="card stack"><img src="'+esc(midia(a.foto))+'" alt="Foto de '+esc(a.item)+'" style="display:block;width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:var(--surface)" loading="lazy"><h3 class="h3">'+esc(a.item)+'</h3><div class="small"><i class="fa-solid fa-location-dot" style="color:var(--brand)"></i> Encontrado em: '+esc(a.local_encontrado)+'</div><div class="row"><a class="btn btn-soft btn-sm grow" href="tel:'+esc(digits)+'"><i class="fa-solid fa-phone"></i> Ligar para quem encontrou</a>'+(whats?'<a class="btn btn-primary btn-sm grow" href="https://wa.me/'+esc(whats)+'" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>':'')+'</div></article>';}).join('');}
 function goHome() { window.__ttFavoritesOpen=false; closeStore(); closeCart(); closeOrders(); window.scrollTo({ top:0, behavior:'smooth' }); }
 
 /* ===================== SOLICITAR ACESSO AO GESTOR ===================== */
@@ -1552,7 +1558,7 @@ async function openStore(id) {
   var info = s.type === 'produtos'
     ? [['Nota', '* ' + rate(s.rating || 0)], ['Tempo', s.time || '30 min'], ['Entrega', s.fee ? brl(s.fee) : 'Gratis']]
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
-  var horarioLabel=textoHorarioLoja(s);if(horarioLabel)info.push(['Atendimento',horarioLabel]);
+  var horarioLabel=textoHorarioLoja(s),seloHorario=s.open?(horarioLabel||'Aberto agora'):'Fechado agora';
   var fidelidadeHtml='';
   if(s.fidelidadeAtiva){
     var meta=Math.max(2,Math.min(30,Number((fidelidadeCliente&&fidelidadeCliente.meta)||s.fidelidadeMeta)||10)),carimbos=Number(fidelidadeCliente&&fidelidadeCliente.carimbos)||0,totalFidelidade=Number(fidelidadeCliente&&fidelidadeCliente.total)||0;if(totalFidelidade&&totalFidelidade%meta===0)carimbos=meta;
@@ -1572,6 +1578,7 @@ async function openStore(id) {
       '<h1 class="h1">' + esc(s.name) + '</h1>' +
       '<div class="meta">' + esc(s.category || '') + ' - ' + esc(s.bairro || '') + '</div>' +
       '<div class="store-cover-badges"><span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto agora' : 'Fechado') + '</span>' + (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') + '</div>' +
+      '<div class="store-hours-note '+(s.open?'aberta':'fechada')+'"><i class="fa-solid '+(s.open?'fa-clock':'fa-circle-minus')+'"></i> '+esc(seloHorario)+'</div>' +
       '<div class="store-cover-meta">' + info.map(function (i) { return '<span><small>' + esc(i[0]) + '</small> <b>' + esc(i[1]) + '</b></span>'; }).join('') + '</div>' +
     '</div>';
 
@@ -2008,6 +2015,7 @@ async function renderOrders() {
 <style>
 .store-hero-cover{box-sizing:border-box;width:100%;max-width:720px;margin-left:auto;margin-right:auto;height:auto!important;min-height:0!important;overflow:hidden;background-image:linear-gradient(180deg,#2b2b2b,#141414)!important}
 .store-hero-cover .capa-faixa{display:block;align-self:stretch;width:100%;aspect-ratio:3/1;flex:none;border-radius:12px;margin-bottom:10px;background-size:cover;background-position:center;background-repeat:no-repeat}
+.store-hours-note{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:9px 0 2px;padding:7px 10px;border-radius:999px;font-size:12px;font-weight:750}.store-hours-note.aberta{color:#0a6a35;background:rgba(0,200,83,.13)}.store-hours-note.fechada{color:#8b3434;background:rgba(255,60,60,.12)}
 .pedir-de-novo-list{display:flex;gap:10px;overflow:auto;scrollbar-width:none;padding:2px 0 8px}.pedir-de-novo-list::-webkit-scrollbar{display:none}.pedir-de-novo-card{flex:0 0 min(78vw,270px);text-align:left;align-items:flex-start}.loja-selos{display:flex;gap:6px;flex-wrap:wrap}.loja-selo{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);font-size:13px;color:var(--muted)}.loja-selo.feito{background:var(--brand);border-color:var(--brand);color:#052b16;font-weight:900}
 </style>
 <!-- ===== FIM: CSS da capa 3:1 ===== -->
