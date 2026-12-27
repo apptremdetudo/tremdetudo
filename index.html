@@ -350,8 +350,6 @@
 
   <div class="cats" id="cats"></div>
 
-  <section id="pedir-de-novo" class="sec hidden" aria-label="Pedir de novo"><div class="row between"><h2 class="h2"><i class="fa-solid fa-rotate-right" style="color:var(--brand)"></i> Pedir de novo</h2><span class="xs muted">Seus últimos pedidos</span></div><div id="pedir-de-novo-list" class="pedir-de-novo-list"></div></section>
-
   <section id="hl-sec" class="hidden" aria-label="Lojas VIP">
     <div class="sec" id="hl-title"><div class="row between"><h2 class="h2"><i class="fa-solid fa-crown" style="color:#e6bd54"></i> Lojas VIP</h2></div></div>
     <div class="hero-scroll" id="hl"></div><div class="hero-dots" id="hl-dots"></div>
@@ -374,6 +372,8 @@
     <div class="skel" style="height:92px;margin-bottom:10px"></div>
     <div class="skel" style="height:92px"></div>
   </div>
+
+  <section id="pedir-de-novo" class="sec hidden" aria-label="Pedir de novo"><div class="row between"><h2 class="h2"><i class="fa-solid fa-rotate-right" style="color:var(--brand)"></i> Pedir de novo</h2><span class="xs muted">Seus últimos pedidos</span></div><div id="pedir-de-novo-list" class="pedir-de-novo-list"></div></section>
 
   <!-- Seja parceiro -->
   <div id="seja-parceiro"></div>
@@ -1847,7 +1847,7 @@ async function sendOrder() {
 }
 
 /* ===================== MEUS PEDIDOS ===================== */
-function openOrders() { verFinalizados = false; $('orders-dot').classList.add('hidden'); $('orders-ov').classList.remove('hidden'); renderOrders(); }
+function openOrders() { filtroPedidos = 'abertos'; $('orders-dot').classList.add('hidden'); $('orders-ov').classList.remove('hidden'); renderOrders(); }
 function closeOrders() { $('orders-ov').classList.add('hidden'); }
 var _ordersRefreshBusy = false;
 setInterval(function () {
@@ -1933,8 +1933,14 @@ async function editarPedidoCliente(id) {
   } catch (e) { toast(e.message || 'Não foi possível atualizar o pedido.'); }
 }
 
-var verFinalizados = false;
-function filtroPedido(o) { return verFinalizados === (o.status === 'Concluído' || o.status === 'Cancelado'); }
+var filtroPedidos = 'abertos', _ordersMarkup = '';
+function filtroPedido(o) {
+  if(filtroPedidos==='finalizados')return o.status==='Concluído';
+  if(filtroPedidos==='cancelados')return o.status==='Cancelado';
+  if(filtroPedidos==='todos')return true;
+  return o.status!=='Concluído'&&o.status!=='Cancelado';
+}
+function definirFiltroPedidos(filtro){filtroPedidos=filtro;renderOrders();}
 function pintarPedirDeNovo() {
   var sec=$('pedir-de-novo'),host=$('pedir-de-novo-list');if(!sec||!host)return;
   if(!USUARIO){sec.classList.add('hidden');return;}
@@ -1966,10 +1972,11 @@ async function repetirPedido(id) {
 }
 async function renderOrders() {
   var box = $('orders-body');
-  box.innerHTML = '<p class="small muted">Carregando...</p>';
+  if(!box.innerHTML.trim())box.innerHTML = '<p class="small muted">Carregando...</p>';
 
   if (!USUARIO) {
     box.innerHTML = '<div class="card stack"><b>Entre para ver seus pedidos</b><p class="small muted">Assim conseguimos mostrar o andamento de cada compra.</p><button class="btn btn-primary btn-block" onclick="closeOrders(); openAuth(\'login\')">Entrar</button></div>';
+    _ordersMarkup=box.innerHTML;
     return;
   }
   try {
@@ -1979,16 +1986,18 @@ async function renderOrders() {
     var ag = await tremApi.meusAgendamentos();
     var marcados = ag.agendamentos || [];
     var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
-    box.innerHTML =
+    var markup =
       '<div class="h2">Compras</div>' +
-      '<button class="btn btn-soft btn-block btn-sm" onclick="verFinalizados=!verFinalizados;renderOrders()">' + (verFinalizados ? 'Voltar aos pedidos em aberto' : 'Pedidos finalizados') + '</button>' +
-      (MEUS_PEDIDOS.filter(filtroPedido).map(cartaoPedido).join('') || '<p class="small muted">' + (verFinalizados ? 'Nenhum pedido finalizado.' : 'Nenhum pedido em aberto.') + '</p>') +
+      '<div class="seg wrap" aria-label="Filtrar pedidos">' + [['abertos','Em aberto'],['finalizados','Finalizados'],['cancelados','Cancelados'],['todos','Todos']].map(function(x){return '<button class="'+(filtroPedidos===x[0]?'on':'')+'" onclick="definirFiltroPedidos(\''+x[0]+'\')">'+x[1]+'</button>'}).join('') + '</div>' +
+      (MEUS_PEDIDOS.filter(filtroPedido).map(cartaoPedido).join('') || '<p class="small muted">' + ({abertos:'Nenhum pedido em aberto.',finalizados:'Nenhum pedido finalizado.',cancelados:'Nenhum pedido cancelado.',todos:'Nenhum pedido encontrado.'}[filtroPedidos]) + '</p>') +
       '<div class="h2" style="margin-top:8px">Horarios marcados</div>' +
       (marcados.length ? marcados.map(function (a) {
         return '<div class="card row between"><div><b>' + esc(a.loja_nome) + '</b><div class="small muted">' + esc(a.servico_nome || '') + '</div><div class="small bold">' + dataBR(a.dia) + ' as ' + esc(a.horario) + '</div></div><span class="tag ok">' + esc(a.status) + '</span></div>';
       }).join('') : '<p class="small muted">Nenhum horario marcado.</p>');
+    if(markup!==_ordersMarkup){box.innerHTML=markup;_ordersMarkup=markup;}
   } catch (e) {
     box.innerHTML = '<div class="card"><b>Nao consegui carregar.</b><p class="small muted">' + esc(e.message || '') + '</p></div>';
+    _ordersMarkup=box.innerHTML;
   }
 }
 </script>

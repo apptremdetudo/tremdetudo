@@ -548,7 +548,7 @@ async function salvarRegras() {
 async function salvarRecursosLoja() {
   var horario=$('loja-fechamento').value,meta=Math.max(2,Math.min(30,Number($('loja-fidelidade-meta').value)||10)),recompensa=$('loja-fidelidade-recompensa').value.trim()||'Pedido grátis';
   if(modoVitrine){Object.assign(LOJA,{horario_fechamento:horario,fidelidade_ativo:$('loja-fidelidade-ativo').checked?1:0,fidelidade_meta:meta,fidelidade_recompensa:recompensa});return toast('Horário e fidelidade salvos (vitrine).');}
-  try{var d=await tremIr('/api/comerciante/recursos',{method:'POST',body:{horario_fechamento:horario,fidelidade_ativo:$('loja-fidelidade-ativo').checked,fidelidade_meta:meta,fidelidade_recompensa:recompensa}});Object.assign(LOJA,d);toast('Horário e fidelidade salvos.');}
+  try{var d=await tremIr('/api/comerciante/regras',{method:'POST',body:{horario_fechamento:horario,fidelidade_ativo:$('loja-fidelidade-ativo').checked,fidelidade_meta:meta,fidelidade_recompensa:recompensa}});Object.assign(LOJA,d);toast('Horário e fidelidade salvos.');}
   catch(e){toast(e.message||'Não consegui salvar as configurações.');}
 }
 
