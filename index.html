@@ -350,6 +350,8 @@
 
   <div class="cats" id="cats"></div>
 
+  <section id="pedir-de-novo" class="sec hidden" aria-label="Pedir de novo"><div class="row between"><h2 class="h2"><i class="fa-solid fa-rotate-right" style="color:var(--brand)"></i> Pedir de novo</h2><span class="xs muted">Seus últimos pedidos</span></div><div id="pedir-de-novo-list" class="pedir-de-novo-list"></div></section>
+
   <section id="hl-sec" class="hidden" aria-label="Lojas VIP">
     <div class="sec" id="hl-title"><div class="row between"><h2 class="h2"><i class="fa-solid fa-crown" style="color:#e6bd54"></i> Lojas VIP</h2></div></div>
     <div class="hero-scroll" id="hl"></div><div class="hero-dots" id="hl-dots"></div>
@@ -563,7 +565,7 @@ function lojaApi(l) {
     open: !!l.aberta, plan: l.plano || 'basico', pacote: l.pacote || '',
     fee: (l.taxa_entrega_centavos || 0) / 100,
     min: (l.pedido_minimo_centavos || 0) / 100,
-    logo: l.logo || null, capa: l.capa || null, bairro: l.bairro || '',
+    logo: l.logo || null, capa: l.capa || null, bairro: l.bairro || '',horarioFechamento:l.horario_fechamento||'',fidelidadeAtiva:!!l.fidelidade_ativo,fidelidadeMeta:Number(l.fidelidade_meta)||10,fidelidadeRecompensa:l.fidelidade_recompensa||'10º pedido grátis',
     rating: l.nota || l.avaliacao || 4.8, reviews: l.avaliacoes || 0, reviewsList: l.avaliacoes_comentadas || [],
     dist: l.distancia || '-', time: l.tempo || l.tempo_estimado || '30 min', paid: true,
     pix: l.chave_pix || '', link: l.link_pagamento || '', cash: !!l.aceita_dinheiro, cashMax: (l.dinheiro_max_centavos || 0) / 100,
@@ -636,6 +638,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   MODO_API = !!(window.api && api.on());
   await atualizarConta();
+  if(USUARIO)carregarPedirDeNovo();
 
   if (MODO_API) {
     try {
@@ -718,6 +721,7 @@ function carregarCuponsPublicos() { var BASE = (typeof API_URL !== 'undefined' ?
 window.addEventListener('load', function(){carregarCuponsPublicos()});
 document.addEventListener('DOMContentLoaded',function(){setTimeout(carregarCuponsPublicos,0)});
 window.addEventListener('tt:login',function(){setTimeout(carregarCuponsPublicos,100)});
+window.addEventListener('tt:login',function(){setTimeout(carregarPedirDeNovo,150)});
 window.addEventListener('popstate', function(){var stack=['utilidade-ov','cupons-ov','auth-ov','cats-ov','parceiros-ov','messages-ov','orders-ov','cart-ov','store-ov'];for(var i=0;i<stack.length;i++){var el=$(stack[i]);if(el&&!el.classList.contains('hidden')){el.classList.add('hidden');return}}});
 var _ttNavCount=0;function _ttPushState(){if(history.state&&history.state.tremPanel)return;history.pushState({tremPanel:true,seq:++_ttNavCount},'','#app-panel-'+_ttNavCount)}
 ['openCart','openOrders','openCoupons','openParceiros','abrirConta','openStore','abrirMensagensApp'].forEach(function(fn){var original=window[fn];if(typeof original==='function')window[fn]=function(){_ttPushState();return original.apply(this,arguments)}});
@@ -1502,6 +1506,13 @@ async function enviarSolicitacao() {
 }
 
 /* ===================== PAGINA DA LOJA ===================== */
+function textoHorarioLoja(s) {
+  var hora=s&&s.horarioFechamento;if(!hora||!/^\d{2}:\d{2}$/.test(hora))return '';
+  var agora=new Date(),partes=hora.split(':').map(Number),restante=partes[0]*60+partes[1]-(agora.getHours()*60+agora.getMinutes());
+  if(restante>0&&restante<=60)return 'Fecha em '+restante+' min';
+  if(restante>60)return 'Fecha às '+hora;
+  return 'Última entrega até '+hora;
+}
 async function openStore(id) {
   if (window.TremEnfeites) TremEnfeites.carregar(id); /* enfeites: tema da loja */
   await carregarCuponsPublicos();
@@ -1533,12 +1544,21 @@ async function openStore(id) {
   }
 
   active = s;
+  var fidelidadeCliente=null;
+  if(s.fidelidadeAtiva&&USUARIO&&window.api){try{fidelidadeCliente=await window.api.ir('/api/fidelidade/cliente?loja_id='+encodeURIComponent(s.id))}catch(_){}}
   $('s-title').textContent = s.name;
 
   var fav = isFav(s.id);
   var info = s.type === 'produtos'
     ? [['Nota', '* ' + rate(s.rating || 0)], ['Tempo', s.time || '30 min'], ['Entrega', s.fee ? brl(s.fee) : 'Gratis']]
     : [['Nota', '* ' + rate(s.rating || 0)], ['Distancia', s.dist || '-'], ['Tipo', 'Agenda']];
+  var horarioLabel=textoHorarioLoja(s);if(horarioLabel)info.push(['Atendimento',horarioLabel]);
+  var fidelidadeHtml='';
+  if(s.fidelidadeAtiva){
+    var meta=Math.max(2,Math.min(30,Number((fidelidadeCliente&&fidelidadeCliente.meta)||s.fidelidadeMeta)||10)),carimbos=Number(fidelidadeCliente&&fidelidadeCliente.carimbos)||0,totalFidelidade=Number(fidelidadeCliente&&fidelidadeCliente.total)||0;if(totalFidelidade&&totalFidelidade%meta===0)carimbos=meta;
+    var selos=Array.from({length:meta},function(_,i){return '<span class="loja-selo '+(i<carimbos?'feito':'')+'">'+(i<carimbos?'✓':'•')+'</span>'}).join('');
+    fidelidadeHtml='<section class="card stack loja-fidelidade"><div class="row between"><b><i class="fa-solid fa-stamp" style="color:var(--brand)"></i> Cartão-fidelidade</b><span class="xs muted">'+(USUARIO?carimbos+' de '+meta:'Entre para acompanhar')+'</span></div><div class="loja-selos">'+selos+'</div><div class="small">'+esc(s.fidelidadeRecompensa||'Recompensa da loja')+'</div>'+(fidelidadeCliente&&fidelidadeCliente.recompensas?'<div class="notice"><i class="fa-solid fa-gift"></i><b>Você já completou '+fidelidadeCliente.recompensas+' cartão(ões) nesta loja.</b> Combine o resgate com a loja.</div>':'<div class="xs muted">'+(USUARIO?totalFidelidade+' pedido(s) concluído(s) nesta loja.':'Faça login para ver seus carimbos.')+'</div>')+'</section>';
+  }
   var reviewsHtml = s.reviewsList && s.reviewsList.length ? '<section class="stack" style="padding:0 16px 18px"><h2 class="h2">Avaliações dos clientes</h2>' + s.reviewsList.slice(0,8).map(function(a){return '<article class="card stack"><div style="color:#f5a623">'+'★'.repeat(Math.max(1,Math.min(5,Number(a.nota)||0)))+'</div>'+(a.cliente_nome?'<b class="small">'+esc(a.cliente_nome)+'</b>':'')+(a.produtos?'<div class="small"><b>Produto(s):</b> '+esc(a.produtos)+'</div>':'')+(a.comentario?'<div class="small">'+esc(a.comentario)+'</div>':'')+'<div class="xs muted">'+esc(String(a.criado_em||'').slice(0,10))+'</div>'+(a.resposta_loja?'<div class="notice"><b>Resposta da loja</b><div class="small">'+esc(a.resposta_loja)+'</div></div>':'')+'</article>';}).join('')+'</section>' : '';
 
   var capaLoja = s.capa ? midia(s.capa) : '';
@@ -1551,11 +1571,12 @@ async function openStore(id) {
       '</div>' +
       '<h1 class="h1">' + esc(s.name) + '</h1>' +
       '<div class="meta">' + esc(s.category || '') + ' - ' + esc(s.bairro || '') + '</div>' +
-      '<div class="store-cover-badges"><span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto' : 'Fechado') + '</span>' + (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') + '</div>' +
+      '<div class="store-cover-badges"><span class="tag ' + (s.open ? 'ok' : 'bad') + '">' + (s.open ? 'Aberto agora' : 'Fechado') + '</span>' + (isHighlight(s) ? '<span class="tag brand"><i class="fa-solid fa-star"></i> Destaque</span>' : '') + '</div>' +
       '<div class="store-cover-meta">' + info.map(function (i) { return '<span><small>' + esc(i[0]) + '</small> <b>' + esc(i[1]) + '</b></span>'; }).join('') + '</div>' +
     '</div>';
 
 
+  h += fidelidadeHtml;
   if (s.type === 'produtos') {
     var secoes = (s.sections || []).filter(function (x) { return (x.items || []).length; });
     h += (s.open ? '' : '<div class="tag bad" style="margin:0 16px 12px;height:auto;padding:10px 12px;font-size:13px">Loja fechada agora. Voce pode ver o catalogo, mas ainda nao consegue pedir.</div>') +
@@ -1862,11 +1883,16 @@ function cartaoPedido(o) {
     '<div class="row between sep"><span class="muted small">' + esc(pagTxt(o)) + '</span><b>' + brl((o.total_centavos || 0) / 100) + '</b></div>' +
     (o.status === 'Cancelado' ? '<div class="x muted center" style="margin-top:10px">Pedido cancelado.</div>' : (fim ? '<div class="x muted center" style="margin-top:10px">Pedido finalizado. Obrigado!</div><div class="row" style="margin-top:8px"><button class="btn btn-soft btn-sm grow" onclick="avaliarPedidoCliente(' + o.id + ')"><i class="fa-solid fa-star"></i> Avaliar</button><button class="btn btn-ghost btn-sm grow" onclick="relatarProblemaPedido(' + o.id + ')"><i class="fa-solid fa-life-ring"></i> Relatar problema</button></div>'
          : '<div class="stack" style="margin-top:10px">' +
+           (o.status === 'Saiu para Entrega' && o.entrega !== 'retirada' ? '<button class="btn btn-soft btn-block btn-sm" onclick="abrirRastreamentoPedido(' + o.id + ')"><i class="fa-solid fa-map-location-dot"></i> Acompanhar entregador</button>' : '') +
            (o.status === 'Saiu para Entrega' ? '<button class="btn btn-soft btn-block btn-sm" disabled style="opacity:.5">Pedido a caminho: não aceita mais itens</button>' : '<button class="btn btn-soft btn-block btn-sm" onclick="closeOrders();openStore(' + (o.loja_id || 0) + ')">Adicionar mais itens (mesmo codigo)</button>') +
            ((o.status === 'Novo Pedido' || o.status === 'Em Preparo') ? '<button class="btn btn-soft btn-block btn-sm" onclick="editarPedidoCliente(' + o.id + ')">Alterar endereço ou instruções</button><button class="btn btn-perigo btn-block btn-sm" onclick="cancelarPedidoCliente(' + o.id + ')">Cancelar pedido</button>' : '') +
          '</div>')) +
   '</div>';
 }
+var rastreioTimer=null;
+function fecharRastreamentoPedido(){if(rastreioTimer){clearInterval(rastreioTimer);rastreioTimer=null;}var ov=$('rastreio-pedido-ov');if(ov)ov.remove();}
+async function atualizarRastreamentoPedido(id){var status=$('rastreio-pedido-status'),frame=$('rastreio-pedido-mapa');if(!status)return;try{var d=await window.api.ir('/api/pedidos/'+id+'/localizacao');var l=d.localizacao;if(!l){status.textContent=d.disponivel?'Localização ainda não recebida. O mapa atualiza quando o entregador enviar a próxima posição.':'A entrega não está mais em rota.';return;}var lat=Number(l.latitude),lng=Number(l.longitude),delta=.012;frame.src='https://www.openstreetmap.org/export/embed.html?bbox='+(lng-delta)+','+(lat-delta)+','+(lng+delta)+','+(lat+delta)+'&layer=mapnik&marker='+lat+','+lng;var quando=l.atualizado_em||'';status.textContent='Localização atualizada '+(quando?'às '+String(quando).slice(11,16):'agora')+'.';}catch(e){status.textContent=e.message||'Não foi possível carregar a localização.';}}
+function abrirRastreamentoPedido(id){fecharRastreamentoPedido();var ov=document.createElement('div');ov.id='rastreio-pedido-ov';ov.className='overlay top';ov.style.cssText='z-index:14000;display:flex';ov.innerHTML='<div class="sheet"><div class="sheet-head"><b class="h2">Entregador a caminho</b><button class="iconbtn" aria-label="Fechar" onclick="fecharRastreamentoPedido()"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><p class="small muted" id="rastreio-pedido-status">Buscando localização…</p><iframe id="rastreio-pedido-mapa" title="Mapa da localização do entregador" style="width:100%;height:min(55vh,420px);border:0;border-radius:14px;background:var(--surface)" loading="lazy"></iframe><p class="xs muted">O mapa acompanha a última localização enviada pelo entregador.</p></div></div>';document.body.appendChild(ov);atualizarRastreamentoPedido(id);rastreioTimer=setInterval(function(){if(!document.hidden)atualizarRastreamentoPedido(id)},15000);}
 
 async function cancelarPedidoCliente(id) {
   if (!confirm('Deseja cancelar este pedido? A loja será avisada.')) return;
@@ -1909,6 +1935,35 @@ async function editarPedidoCliente(id) {
 
 var verFinalizados = false;
 function filtroPedido(o) { return verFinalizados === (o.status === 'Concluído' || o.status === 'Cancelado'); }
+function pintarPedirDeNovo() {
+  var sec=$('pedir-de-novo'),host=$('pedir-de-novo-list');if(!sec||!host)return;
+  if(!USUARIO){sec.classList.add('hidden');return;}
+  var pedidos=(MEUS_PEDIDOS||[]).filter(function(o){return o.status==='Concluído'&&o.itens&&o.itens.length}).slice(0,6);
+  if(!pedidos.length){sec.classList.add('hidden');return;}
+  sec.classList.remove('hidden');host.innerHTML=pedidos.map(function(o){var nomes=(o.itens||[]).slice(0,3).map(function(i){return (i.qty||1)+'× '+(i.nome||'Item')}).join(' · ');var logo=o.loja_logo?'<img src="'+esc(midia(o.loja_logo))+'" alt="" style="width:34px;height:34px;border-radius:10px;object-fit:cover">':'<i class="fa-solid fa-store" style="color:var(--brand)"></i>';return '<button type="button" class="card stack pedir-de-novo-card" onclick="repetirPedido('+o.id+')"><span class="row">'+logo+'<b class="grow ellipsis">'+esc(o.loja_nome||'Loja')+'</b></span><span class="xs muted" style="min-height:30px">'+esc(nomes)+'</span><span class="row between" style="width:100%"><b>'+brl((o.total_centavos||0)/100)+'</b><span class="btn btn-primary btn-xs">Pedir de novo</span></span></button>'}).join('');
+}
+async function carregarPedirDeNovo() {
+  if(!USUARIO||!MODO_API){pintarPedirDeNovo();return;}
+  try{var d=await tremApi.meusPedidos();MEUS_PEDIDOS=d.pedidos||[];pintarPedirDeNovo();}catch(_){pintarPedirDeNovo();}
+}
+async function repetirPedido(id) {
+  if(!USUARIO){openAuth('login');return;}
+  var pedido=(MEUS_PEDIDOS||[]).find(function(o){return Number(o.id)===Number(id)});if(!pedido)return toast('Não encontrei esse pedido anterior.');
+  try{
+    var d=await tremApi.lojaDetalhe(pedido.loja_id),s=lojaApi(d.loja);
+    if(!s.open)return toast('A loja está fechada agora. Tente novamente quando abrir.');
+    s.sections=normalizarProdutos(s.id,d.produtos||[]);
+    if(cart.length&&Number(cart[0].storeId)!==Number(s.id)){if(!confirm('Sua sacola tem itens de '+cart[0].storeName+'. Esvaziar e repetir o pedido em '+s.name+'?'))return;cart=[];}
+    var adicionados=0,indisponiveis=[];
+    (pedido.itens||[]).forEach(function(pedItem){var it=allItems(s).find(function(x){return Number(x.id)===Number(pedItem.produto_id)});if(!it||it.controlaEstoque&&it.estoque<=0){indisponiveis.push(pedItem.nome);return;}
+      var variacao='',op=(it.variacoes||[]).find(function(v){return String(pedItem.nome||'').indexOf(' · '+v.key)>=0});if((it.variacoes||[]).length){if(!op){indisponiveis.push(pedItem.nome);return;}variacao=op.key;}
+      var extras=(it.adicionais||[]).filter(function(x){var nome=String(x).replace(/:\d+(?:[.,]\d{1,2})?$/,'');return String(pedItem.nome||'').indexOf(nome)>=0});
+      for(var q=0;q<Math.max(1,Math.min(99,Number(pedItem.qty)||1));q++)finalizarAdicao(s,it,s.id,it.id,variacao,extras);adicionados++;
+    });
+    if(!adicionados)return toast('Os itens desse pedido não estão mais disponíveis.');
+    closeOrders();openCart();if(indisponiveis.length)toast('Alguns itens antigos não estão mais disponíveis e foram ignorados.');
+  }catch(e){toast(e.message||'Não consegui repetir o pedido.');}
+}
 async function renderOrders() {
   var box = $('orders-body');
   box.innerHTML = '<p class="small muted">Carregando...</p>';
@@ -1920,6 +1975,7 @@ async function renderOrders() {
   try {
     var pd = await tremApi.meusPedidos();
     MEUS_PEDIDOS = pd.pedidos || [];
+    pintarPedirDeNovo();
     var ag = await tremApi.meusAgendamentos();
     var marcados = ag.agendamentos || [];
     var dataBR = function (iso) { return (iso && iso.indexOf('-') > 0) ? iso.split('-').reverse().join('/') : esc(iso || ''); };
@@ -1943,6 +1999,7 @@ async function renderOrders() {
 <style>
 .store-hero-cover{box-sizing:border-box;width:100%;max-width:720px;margin-left:auto;margin-right:auto;height:auto!important;min-height:0!important;overflow:hidden;background-image:linear-gradient(180deg,#2b2b2b,#141414)!important}
 .store-hero-cover .capa-faixa{display:block;align-self:stretch;width:100%;aspect-ratio:3/1;flex:none;border-radius:12px;margin-bottom:10px;background-size:cover;background-position:center;background-repeat:no-repeat}
+.pedir-de-novo-list{display:flex;gap:10px;overflow:auto;scrollbar-width:none;padding:2px 0 8px}.pedir-de-novo-list::-webkit-scrollbar{display:none}.pedir-de-novo-card{flex:0 0 min(78vw,270px);text-align:left;align-items:flex-start}.loja-selos{display:flex;gap:6px;flex-wrap:wrap}.loja-selo{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);font-size:13px;color:var(--muted)}.loja-selo.feito{background:var(--brand);border-color:var(--brand);color:#052b16;font-weight:900}
 </style>
 <!-- ===== FIM: CSS da capa 3:1 ===== -->
 <!-- ===== INÍCIO: Degradê e enfeites ===== -->

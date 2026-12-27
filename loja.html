@@ -104,7 +104,6 @@
         <button data-tab="cupons" onclick="trocarTab('cupons')">Cupons</button>
         <button data-tab="avaliacoes" onclick="trocarTab('avaliacoes')">Avaliações</button>
         <button data-tab="entregador" onclick="trocarTab('entregador')">Entregadores</button>
-        <button data-tab="tema" onclick="trocarTab('tema')"><i class="fa-solid fa-palette"></i> Tema</button>
         <button data-tab="ajustes" onclick="trocarTab('ajustes')">Ajustes</button>
       </div>
 
@@ -232,7 +231,6 @@
 
       <section id="tab-avaliacoes" class="stack hidden"><h2 class="h2">Avaliações dos clientes</h2><div id="lista-avaliacoes-loja" class="stack"></div></section>
       <section id="tab-entregador" class="stack hidden"><details class="card stack compact-expand"><summary><span><i class="fa-solid fa-motorcycle"></i> Entregador da loja</span><i class="fa-solid fa-chevron-down expand-chevron"></i></summary><div class="expand-body"><p class="small muted">Cadastre alguém para entregar somente os pedidos da sua loja.</p><div id="e-form"></div><button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador da loja</button></div></details><details class="card stack compact-expand"><summary><span><i class="fa-solid fa-users"></i> Equipe cadastrada</span><i class="fa-solid fa-chevron-down expand-chevron"></i></summary><div class="expand-body"><div class="card stack" id="lista-equipe"></div></div></details></section>
-      <section id="tab-tema" class="stack hidden"><div class="card stack"><h2 class="h2">Tema da loja</h2><p class="small muted">Descreva um tema sazonal. A IA gera uma proposta e ela só será aplicada depois da aprovação do gestor. Você pode desfazer o tema aprovado quando quiser.</p><label class="small">Como gostaria que fosse o tema?<input class="field" id="tema-loja-prompt" maxlength="500" placeholder="Ex.: cores de São João alegres, mantendo boa leitura"></label><button class="btn btn-soft btn-block" onclick="solicitarTemaLojaIA()"><i class="fa-solid fa-wand-magic-sparkles"></i> Solicitar tema à IA</button><button class="btn btn-ghost btn-block" onclick="desfazerTemaLoja()"><i class="fa-solid fa-rotate-left"></i> Desfazer tema da loja</button><div id="tema-loja-status" class="xs muted"></div></div></section>
       <section id="tab-ajustes" class="stack hidden">
         <details class="card stack compact-expand" id="dados-loja-expander"><summary><span><i class="fa-solid fa-store"></i> Dados da loja</span><i class="fa-solid fa-chevron-down expand-chevron"></i></summary><div class="expand-body"><p class="small muted">O gestor recebe um aviso com o que mudou.</p><label class="small">Nome da loja *<input id="dl-nome" class="field" maxlength="80" ></label><label class="small">Categoria *<input id="dl-categoria" class="field" maxlength="40" ></label><label class="small">Razão social<input id="dl-razao_social" class="field" maxlength="120" ></label><label class="small">CPF ou CNPJ *<input id="dl-documento" class="field" maxlength="18" ></label><label class="small">Inscrição estadual<input id="dl-inscricao_estadual" class="field" maxlength="20" ></label><label class="small">Nome do responsável *<input id="dl-responsavel" class="field" maxlength="100" ></label><label class="small">E-mail *<input id="dl-email" class="field" maxlength="120" type="email"></label><label class="small">Telefone / WhatsApp *<input id="dl-telefone" class="field" maxlength="20" inputmode="tel"></label><label class="small">Outro telefone<input id="dl-telefone2" class="field" maxlength="20" inputmode="tel"></label><label class="small">Instagram<input id="dl-instagram" class="field" maxlength="60" ></label><label class="small">Site<input id="dl-site" class="field" maxlength="120" ></label><label class="small">CEP *<input id="dl-cep" class="field" maxlength="9" inputmode="numeric"></label><label class="small">Rua *<input id="dl-rua" class="field" maxlength="120" ></label><label class="small">Número *<input id="dl-numero" class="field" maxlength="10" ></label><label class="small">Complemento<input id="dl-complemento" class="field" maxlength="60" ></label><label class="small">Bairro *<select id="dl-bairro_id" class="field"></select></label><label class="small">Cidade *<input id="dl-cidade" class="field" maxlength="80" ></label><label class="small">Estado (UF) *<input id="dl-uf" class="field" maxlength="2" ></label><label class="small">Ponto de referência<input id="dl-referencia" class="field" maxlength="120" ></label><p class="small muted">* obrigatório</p><button class="btn btn-primary btn-block" id="dl-salvar" onclick="salvarDadosLoja()" disabled>Salvar dados</button><button class="btn btn-soft btn-block" onclick="salvarLocalLoja()"><i class="fa-solid fa-location-dot"></i> Salvar localizacao (toque estando na loja)</button></div></details>
 
@@ -260,6 +258,16 @@
               <button class="btn btn-ghost btn-sm" onclick="removerLogo()">Remover logo</button>
             </div>
           </div>
+        </div>
+
+        <div class="card stack">
+          <h2 class="h2">Horário e fidelidade</h2>
+          <label class="small">Último horário para pedidos/entregas<input id="loja-fechamento" class="field" type="time"></label>
+          <p class="xs muted">A vitrine mostra “Fecha em…” ou “Última entrega até…”. A loja continua sendo aberta e fechada pelo controle acima.</p>
+          <label class="produto-check"><input id="loja-fidelidade-ativo" type="checkbox"> Ativar cartão-fidelidade desta loja</label>
+          <div class="row"><label class="small grow">Pedidos por recompensa<input id="loja-fidelidade-meta" class="field" type="number" min="2" max="30" value="10"></label><label class="small grow">Recompensa<input id="loja-fidelidade-recompensa" class="field" maxlength="80" value="10º pedido grátis" placeholder="Ex.: 10º sai na faixa"></label></div>
+          <p class="xs muted">Cada pedido concluído vale um carimbo. O cliente acompanha o cartão dentro da loja.</p>
+          <button class="btn btn-primary btn-block" onclick="salvarRecursosLoja()">Salvar horário e fidelidade</button>
         </div>
 
         <div class="card stack">
@@ -428,6 +436,10 @@ async function carregarTudo() {
   try {
     var d = await tremIr('/api/comerciante/loja');
     LOJA = d.loja;
+    if($('loja-fechamento'))$('loja-fechamento').value=LOJA.horario_fechamento||'';
+    if($('loja-fidelidade-ativo'))$('loja-fidelidade-ativo').checked=!!LOJA.fidelidade_ativo;
+    if($('loja-fidelidade-meta'))$('loja-fidelidade-meta').value=LOJA.fidelidade_meta||10;
+    if($('loja-fidelidade-recompensa'))$('loja-fidelidade-recompensa').value=LOJA.fidelidade_recompensa||'10º pedido grátis';
   } catch (e) {
     toast(e.message || 'Falha ao carregar a loja.');
     if (e.status === 401 || /entre|acesso negado/i.test(e.message || '')) { api.sair(); $('login-card').classList.remove('hidden'); }
@@ -444,22 +456,9 @@ async function carregarTudo() {
   iniciarAtualizacaoLoja();
 }
 
-async function solicitarTemaLojaIA() {
-  var campo=$('tema-loja-prompt'), status=$('tema-loja-status'), prompt=(campo&&campo.value||'').trim();
-  if(!prompt)return toast('Descreva o tema que deseja.');
-  var botao=document.querySelector('#tab-tema button[onclick="solicitarTemaLojaIA()"]');if(botao)botao.disabled=true;
-  if(status)status.textContent='Enviando solicitação para análise do gestor…';
-  try{var r=await tremIr('/api/temas/solicitar-loja-ia',{method:'POST',body:{prompt:prompt}});if(status)status.textContent='Solicitação enviada. O gestor precisa aprová-la antes de aparecer para clientes.';if(campo)campo.value='';toast('Tema enviado para aprovação do gestor.');}
-  catch(e){if(status)status.textContent=e.message||'Não foi possível solicitar o tema.';toast(e.message||'Falha na solicitação.');}
-  finally{if(botao)botao.disabled=false;}
-}
-async function desfazerTemaLoja(){
-  try{var d=await tremIr('/api/comerciante/tema/desfazer',{method:'POST',body:{}});TremTemas.undo();await TremTemas.restore();toast(d.desfeitos?'Tema da loja desfeito.':'Não havia tema próprio ativo; tema global mantido.');}
-  catch(e){toast(e.message||'Não foi possível desfazer.');}
-}
 function trocarTab(t) {
   tab = t;
-  ['pedidos','metricas','catalogo','agenda','repasses','cupons','avaliacoes','entregador','tema','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
+  ['pedidos','metricas','catalogo','agenda','repasses','cupons','avaliacoes','entregador','ajustes'].forEach(function (x) { $('tab-' + x).classList.toggle('hidden', x !== t); });
   if (t === 'metricas' && window.carregarMetricas) window.carregarMetricas();
   if (t === 'avaliacoes' && window.carregarAvaliacoesLoja) window.carregarAvaliacoesLoja();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
@@ -545,6 +544,12 @@ async function salvarRegras() {
     LOJA.taxa_entrega_centavos = taxa; LOJA.pedido_minimo_centavos = minimo;
     toast('Regras salvas.');
   } catch (e) { toast(e.message); }
+}
+async function salvarRecursosLoja() {
+  var horario=$('loja-fechamento').value,meta=Math.max(2,Math.min(30,Number($('loja-fidelidade-meta').value)||10)),recompensa=$('loja-fidelidade-recompensa').value.trim()||'Pedido grátis';
+  if(modoVitrine){Object.assign(LOJA,{horario_fechamento:horario,fidelidade_ativo:$('loja-fidelidade-ativo').checked?1:0,fidelidade_meta:meta,fidelidade_recompensa:recompensa});return toast('Horário e fidelidade salvos (vitrine).');}
+  try{var d=await tremIr('/api/comerciante/recursos',{method:'POST',body:{horario_fechamento:horario,fidelidade_ativo:$('loja-fidelidade-ativo').checked,fidelidade_meta:meta,fidelidade_recompensa:recompensa}});Object.assign(LOJA,d);toast('Horário e fidelidade salvos.');}
+  catch(e){toast(e.message||'Não consegui salvar as configurações.');}
 }
 
 async function reduzirFoto(arquivo) {
