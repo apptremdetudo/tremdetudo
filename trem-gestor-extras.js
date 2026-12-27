@@ -26,12 +26,13 @@
     b.setAttribute('onclick', "trocarTab('" + t[0] + "')"); tabs.appendChild(b);
     var s = document.createElement('section'); s.id = 'tab-' + t[0]; s.className = 'stack hidden'; ref.parentNode.appendChild(s);
   });
-  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'temas', 'acessos' /* novo */, 'cupons' /* novo */, 'fin', 'div', 'msg', 'qual', 'rep', 'auto'];
+  var ABAS = ['lojas', 'entregadores', 'bairro', 'nova', 'temas', 'acessos' /* novo */, 'cupons' /* novo */, 'achados', 'fin', 'div', 'msg', 'qual', 'rep', 'auto'];
   window.trocarTab = function (t) {
     ABAS.forEach(function (x) { var e = $('tab-' + x); if (e) e.classList.toggle('hidden', x !== t); });
     /* ===== INÍCIO: abas novas ===== */
     if (t === 'acessos') carregarAcessos();
     if (t === 'cupons') carregarCuponsGestor();
+    if (t === 'achados' && typeof carregarAchadosGestor === 'function') carregarAchadosGestor();
     /* ===== FIM: abas novas ===== */
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     if (modoVitrine) return;
