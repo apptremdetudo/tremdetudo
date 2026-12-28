@@ -231,9 +231,17 @@
         <button data-tab="perfil" onclick="trocarTab('perfil')">Perfil</button>
       </div>
 
+      <div class="card hidden" id="card-area">
+        <div class="row between" style="gap:8px">
+          <div class="small"><i class="fa-solid fa-map-location-dot"></i> Atendo: <b id="area-resumo">...</b></div>
+          <button class="btn btn-soft btn-sm" id="area-alterar" onclick="abrirArea()">Alterar</button>
+        </div>
+        <div class="stack hidden" id="area-form" style="margin-top:10px"></div>
+      </div>
+
       <section id="tab-disponiveis" class="stack">
         <div class="row between">
-          <h2 class="h2">Corridas no bairro</h2>
+          <h2 class="h2">Corridas disponiveis</h2>
           <button class="btn btn-soft btn-sm" onclick="carregarCorridas()"><i class="fa-solid fa-rotate"></i></button>
         </div>
         <div class="stack" id="lista-corridas"></div>
@@ -318,7 +326,12 @@
       cab['Content-Type'] = 'application/json';
       corpo = JSON.stringify(corpo);
     }
-    var r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
+    // Sem limite de tempo, uma chamada presa travava a atualização automática.
+    var ctl = new AbortController(), relogio = setTimeout(function () { ctl.abort(); }, 30000);
+    var r;
+    try { r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo, signal: ctl.signal, cache: 'no-store' }); }
+    catch (_) { throw new Error('Sem conexão com o servidor.'); }
+    finally { clearTimeout(relogio); }
     var d = null; try { d = await r.json(); } catch (_) {}
     if (!r.ok) { var e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
     return d;
@@ -326,7 +339,7 @@
 
   /* ---------- estado ---------- */
   var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null, REPASSES = [];
-  var disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null, fotoComprovanteEntregaId = null;
+  var MOTIVO_VAZIO = '', disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null, fotoComprovanteEntregaId = null;
 
   var VITRINE = {
     usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
@@ -802,6 +815,7 @@
       var av = document.getElementById('aviso-aprovacao');
       if (av) av.classList.toggle('hidden', !!USUARIO.aprovado);
       pintarDisponivel(); pintarPerfil();
+      carregarArea();
       await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
       pintarKpis();
       iniciarAtualizacaoEntregador();
@@ -837,7 +851,9 @@
         if (tab === 'minhas' || MINHAS.length) calls.push(carregarMinhas());
         await Promise.all(calls);
         var novas = CORRIDAS.some(function (p) { return !idsAntes[String(p.id)]; });
-        if (novas && tab !== 'disponiveis') {
+        pintarKpis();
+        if (novas) {
+          try { new Audio('apito-trem.wav').play().catch(function () {}); } catch (_) {}
           try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
           if (typeof toast === 'function') toast('Nova corrida disponivel na aba Disponiveis.');
         }
@@ -856,7 +872,7 @@
   function pintarDisponivel() {
     document.getElementById('sw-disponivel').classList.toggle('on', disponivel);
     document.getElementById('rotulo-disponivel').textContent = disponivel ? 'Disponivel para corridas' : 'Fora do ar';
-    document.getElementById('texto-disponivel').textContent = disponivel ? 'Voce esta recebendo chamadas do bairro.' : 'Fique online para receber chamadas do bairro.';
+    document.getElementById('texto-disponivel').textContent = disponivel ? 'Voce esta recebendo chamadas da sua area.' : 'Fique online para receber chamadas da sua area.';
   }
 
   async function alternarDisponivel() {
@@ -879,12 +895,62 @@
       '<div class="kpi"><span>Ganho hoje</span><b style="font-size:18px;margin-top:5px">' + (typeof brl==='function'?brl(hoje):'R$ '+hoje.toFixed(2)) + '</b></div>';
   }
 
+  /* ---------- area de atendimento ---------- */
+  var AREA = null;
+  async function carregarArea() {
+    try { AREA = await tremIr('/api/entregador/area'); pintarArea(); }
+    catch (e) { if (typeof toast === 'function') toast('Nao carregou sua area: ' + e.message); }
+  }
+  function pintarArea() {
+    var meu = AREA.lista.find(function (b) { return b.id === AREA.meu_bairro_id; });
+    var extras = AREA.bairros.filter(function (id) { return id !== AREA.meu_bairro_id; }).length;
+    document.getElementById('card-area').classList.remove('hidden');
+    document.getElementById('area-alterar').classList.toggle('hidden', !!AREA.da_loja);
+    document.getElementById('area-resumo').textContent = AREA.da_loja ? 'pedidos da minha loja'
+      : AREA.modo === 'cidade' ? 'cidade toda'
+      : AREA.modo === 'escolhidos' ? (meu ? meu.nome + ' + ' + extras + ' bairro(s)' : extras + ' bairro(s)')
+      : 'somente ' + (meu ? meu.nome : 'meu bairro');
+  }
+  function abrirArea() {
+    var f = document.getElementById('area-form');
+    if (!AREA || !f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
+    var opcao = function (v, t) { return '<label class="ck"><input type="radio" name="area-modo" value="' + v + '"' + (AREA.modo === v ? ' checked' : '') + ' onchange="mostrarBairrosArea()"> ' + t + '</label>'; };
+    f.innerHTML = (AREA.meu_bairro_id ? opcao('bairro', 'Somente meu bairro') : '') +
+      opcao('escolhidos', AREA.meu_bairro_id ? 'Meu bairro + bairros que eu escolher' : 'Bairros que eu escolher') +
+      opcao('cidade', 'Cidade toda') +
+      '<div class="hidden" id="area-bairros" style="max-height:220px;overflow:auto">' +
+      AREA.lista.filter(function (b) { return b.id !== AREA.meu_bairro_id; }).map(function (b) {
+        return '<label class="entrega-item-check"><input type="checkbox" value="' + b.id + '"' + (AREA.bairros.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.nome) + '</label>';
+      }).join('') + '</div>' +
+      '<button class="btn btn-primary btn-block" onclick="salvarArea(this)">Salvar area</button>';
+    f.classList.remove('hidden');
+    mostrarBairrosArea();
+  }
+  function mostrarBairrosArea() {
+    var m = document.querySelector('input[name="area-modo"]:checked');
+    document.getElementById('area-bairros').classList.toggle('hidden', !m || m.value !== 'escolhidos');
+  }
+  async function salvarArea(btn) {
+    var m = document.querySelector('input[name="area-modo"]:checked');
+    if (!m) return toast('Escolha uma opcao.');
+    var ids = Array.prototype.map.call(document.querySelectorAll('#area-bairros input:checked'), function (x) { return Number(x.value); });
+    btn.disabled = true;
+    try {
+      AREA = await tremIr('/api/entregador/area', { method:'POST', body:{ modo: m.value, bairros: ids } });
+      document.getElementById('area-form').classList.add('hidden');
+      pintarArea(); toast('Area salva.');
+      await carregarCorridas();
+    } catch (e) { toast(e.message); }
+    btn.disabled = false;
+  }
+
   /* ---------- corridas disponiveis ---------- */
   async function carregarCorridas() {
     if (modoVitrine) { pintarCorridas(); return; }
     try {
       var d = await tremIr('/api/entregador/corridas');
       CORRIDAS = d.corridas || [];
+      MOTIVO_VAZIO = d.motivo || '';
       pintarCorridas();
     } catch (e) {
       document.getElementById('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation', 'Nao carregou as corridas', (typeof esc==='function'?esc(e.message):e.message));
@@ -908,7 +974,7 @@
   function pintarCorridas() {
     var caixa = document.getElementById('lista-corridas');
     if (!CORRIDAS.length) {
-      caixa.innerHTML = tremVazio('fa-motorcycle', 'Nenhuma corrida agora', 'Assim que uma loja despachar um pedido, ele aparece aqui.');
+      caixa.innerHTML = tremVazio('fa-motorcycle', 'Nenhuma corrida agora', MOTIVO_VAZIO || 'Assim que uma loja despachar um pedido, ele aparece aqui.');
       return;
     }
     caixa.innerHTML = CORRIDAS.map(function (c) {
@@ -1154,6 +1220,9 @@
   window.carregarCorridas = carregarCorridas;
   window.carregarMinhas = carregarMinhas;
   window.aceitar = aceitar;
+  window.abrirArea = abrirArea;
+  window.mostrarBairrosArea = mostrarBairrosArea;
+  window.salvarArea = salvarArea;
   window.mudarStatus = mudarStatus;
   window.alternarProblemaEntrega = alternarProblemaEntrega;
   window.avisarProblemaEntrega = avisarProblemaEntrega;

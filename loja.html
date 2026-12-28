@@ -349,7 +349,7 @@ async function tremIr(caminho, opcoes) {
 
 /* ---------- estado ---------- */
 var LOJA = null, USUARIO = null;
-var PEDIDOS = [], PRODUTOS = [], AGENDA = [], SERVICOS = [], EQUIPE = [];
+var PEDIDOS = [], PRODUTOS = [], AGENDA = [], SERVICOS = [], EQUIPE = [], FATURADO_CENTAVOS = null;
 function horarioProblemaPedido(s){if(!s)return '';var d=new Date(/[zZ]|[+-]\d\d:\d\d$/.test(String(s))?s:String(s).replace(' ','T')+'Z');return isNaN(d.getTime())?String(s):d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
 var tab = 'pedidos', fotoPronta = null, fotoCopia = null, veiculo = 'moto', modoVitrine = false;
 var editandoProduto = null, editandoServico = null;
@@ -509,7 +509,7 @@ function pintarLoja() {
 function pintarKpis() {
   var novos = PEDIDOS.filter(function (p) { return p.status === 'Novo Pedido'; }).length;
   var andando = PEDIDOS.filter(function (p) { return p.status === 'Em Preparo' || p.status === 'Saiu para Entrega'; }).length;
-  var faturado = PEDIDOS.filter(function (p) { return p.status === 'Concluído'; }).reduce(function (a, p) { return a + (p.total_centavos || 0); }, 0);
+  var faturado = FATURADO_CENTAVOS == null ? PEDIDOS.filter(function (p) { return p.status !== 'Cancelado' && (p.status === 'Concluído' || p.pagamento_status === 'confirmado'); }).reduce(function (a, p) { return a + (p.total_centavos || 0); }, 0) : FATURADO_CENTAVOS;
   $('kpis').innerHTML =
     '<div class="kpi"><span>Novos</span><b>' + novos + '</b></div>' +
     '<div class="kpi"><span>Em andamento</span><b>' + andando + '</b></div>' +
@@ -621,6 +621,7 @@ async function carregarPedidos() {
   try {
     var d = await tremIr('/api/comerciante/pedidos');
     PEDIDOS = (d && (d.pedidos || (Array.isArray(d) ? d : []))) || [];
+    if (d && d.faturado_centavos != null) FATURADO_CENTAVOS = Number(d.faturado_centavos) || 0;
     mostrarErro('');
     pintarPedidos(); pintarKpis();
   } catch (e) {
@@ -670,7 +671,8 @@ function agrupar(lista) {
   lista.forEach(function (p) {
     var fim = (p.status === 'Concluído' || p.status === 'Cancelado');
     var dono = String(p.cliente_id || p.cliente_whatsapp || p.cliente_nome || '');
-    var chave = fim ? ('f' + p.id) : ('a' + dono);
+    // Cada entrega tem código e aceite próprios: não pode ser agrupada.
+    var chave = (fim || p.entrega !== 'retirada') ? ('p' + p.id) : ('a' + [dono, p.status, p.pagamento, p.pagamento_status].join('|'));
     if (!mapa[chave]) {
       mapa[chave] = { base:p, itens:[], ids:[], total:0, status:p.status, codigo:codigoDoPedido(p), endereco:p.endereco, pagamento:p.pagamento, entrega:p.entrega, cliente:p.cliente_nome, pag_status:p.pagamento_status, entregador:p.entregador_nome || '', entregador_id:p.entregador_id || null, problema_entregador:p.problema_entregador || null, comprovante_entrega:p.comprovante_entrega||null };
       grupos.push(mapa[chave]);
@@ -710,6 +712,7 @@ function pintarPedidos() {
     var proximoStatus = g.entrega === 'retirada' && g.status === 'Em Preparo' ? 'Concluído' : (ORDER_FLOW[idx + 1] || 'Concluído');
     var rotuloAvancar = g.entrega === 'entrega' && g.status === 'Em Preparo' ? 'Aguardar entregador' : (proximoStatus === 'Concluído' ? 'Finalizar pedido' : 'Avançar');
     var bloquearAvancoLoja = g.entrega === 'entrega' && g.status === 'Em Preparo';
+    if (g.entrega === 'entrega' && novo) rotuloAvancar = 'Chamar entregador';
     if (g.entrega === 'entrega' && g.status === 'Em Preparo' && g.entregador_id) rotuloAvancar = 'Aguardando saída do entregador';
     if (g.entrega === 'entrega' && g.status === 'Em Preparo' && !g.entregador_id) rotuloAvancar = (g.pagamento !== 'Dinheiro' && g.pag_status !== 'confirmado') ? 'Confirme o pagamento para chamar o entregador' : 'Aguardando aceite do entregador';
     if (g.entrega === 'entrega' && g.status === 'Saiu para Entrega') rotuloAvancar = 'Em rota com entregador';
