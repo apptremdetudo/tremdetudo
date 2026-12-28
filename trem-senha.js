@@ -39,7 +39,7 @@
   }
 
   function esqueci() {
-    janela('Esqueci minha senha', 'Informe seu WhatsApp. Enviaremos uma senha temporária para o e-mail cadastrado.', [['w', 'WhatsApp com DDD', 'tel']], 'Enviar por e-mail', async function (v, o) {
+    janela('Esqueci minha senha', 'Informe seu WhatsApp. A recuperação por e-mail será liberada quando o serviço de envio estiver configurado. Você também pode pedir um código ao gestor.', [['w', 'WhatsApp com DDD', 'tel']], 'Verificar recuperação', async function (v, o) {
       await post('/api/senha/enviar', { app: PAPEL, whatsapp: v.w });
       o.remove();
       janela('Confira seu e-mail', 'Se houver conta com e-mail, a senha temporária chega em instantes (veja também o spam). Digite-a no campo <b>Senha</b> em até 15 minutos.', [], 'Entendi', async function (x, j) { j.remove(); });
@@ -48,9 +48,12 @@
 
   function trocar() {
     aberta = true;
-    janela('Crie uma nova senha', 'Digite novamente o código recebido (e-mail ou WhatsApp) e a nova senha.', [['c', 'Código recebido', 'text'] /* também vale o código enviado pelo WhatsApp */, ['a', 'Nova senha (mín. 6)', 'password'], ['b', 'Repita a nova senha', 'password']], 'Salvar senha', async function (v, o) {
+    janela('Crie uma nova senha', 'Digite o WhatsApp da conta e o código enviado pelo gestor. O código vale por 15 minutos.', [['w', 'WhatsApp com DDD', 'tel'], ['c', 'Código recebido', 'text'], ['a', 'Nova senha (mín. 6)', 'password'], ['b', 'Repita a nova senha', 'password']], 'Salvar senha', async function (v, o) {
       if (v.a !== v.b) throw new Error('As senhas não são iguais.');
-      await post('/api/senha/nova', { codigo: v.c, senha_nova: v.a });
+      var sessao = await post('/api/senha/recuperar', { app: PAPEL, whatsapp: v.w, codigo: v.c });
+      if (!sessao.token || !sessao.ticket) throw new Error('Não consegui validar o código. Peça outro ao gestor.');
+      gravar(TK, sessao.token);
+      await post('/api/senha/nova', { ticket: sessao.ticket, senha_nova: v.a });
       gravar(TROCA, ''); o.remove(); aberta = false; alert('Senha alterada.');
     }, false, function () { aberta = false; gravar(TROCA, ''); });
   }

@@ -23,7 +23,7 @@ const appAtual = () => {
   const nome = p.split('/').pop();
   if (nome === 'loja') return 'comerciante';
   if (nome === 'entregador') return 'entregador';
-  if (nome === 'gestor') return 'gestor';
+  if (nome === 'gestor' || nome === 'senha-gestor') return 'gestor';
   return 'cliente';
 };
 const papelToken = (t) => {
