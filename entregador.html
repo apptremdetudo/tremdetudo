@@ -231,9 +231,9 @@
         <button data-tab="perfil" onclick="trocarTab('perfil')">Perfil</button>
       </div>
 
-      <div class="card hidden" id="card-area">
+      <div class="card" id="card-area">
         <div class="row between" style="gap:8px">
-          <div class="small"><i class="fa-solid fa-map-location-dot"></i> Atendo: <b id="area-resumo">...</b></div>
+          <div class="small"><i class="fa-solid fa-map-location-dot"></i> Atendo: <b id="area-resumo">carregando...</b></div>
           <button class="btn btn-soft btn-sm" id="area-alterar" onclick="abrirArea()">Alterar</button>
         </div>
         <div class="stack hidden" id="area-form" style="margin-top:10px"></div>
@@ -899,12 +899,14 @@
   var AREA = null;
   async function carregarArea() {
     try { AREA = await tremIr('/api/entregador/area'); pintarArea(); }
-    catch (e) { if (typeof toast === 'function') toast('Nao carregou sua area: ' + e.message); }
+    catch (e) {
+      // O aviso fica na tela: 404 quer dizer que o Worker publicado é antigo.
+      document.getElementById('area-resumo').textContent = e.status === 404 ? 'falta atualizar o servidor (worker.js)' : 'nao carregou (' + e.message + ')';
+    }
   }
   function pintarArea() {
     var meu = AREA.lista.find(function (b) { return b.id === AREA.meu_bairro_id; });
     var extras = AREA.bairros.filter(function (id) { return id !== AREA.meu_bairro_id; }).length;
-    document.getElementById('card-area').classList.remove('hidden');
     document.getElementById('area-alterar').classList.toggle('hidden', !!AREA.da_loja);
     document.getElementById('area-resumo').textContent = AREA.da_loja ? 'pedidos da minha loja'
       : AREA.modo === 'cidade' ? 'cidade toda'
@@ -913,7 +915,8 @@
   }
   function abrirArea() {
     var f = document.getElementById('area-form');
-    if (!AREA || !f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
+    if (!AREA) { carregarArea(); return; }
+    if ( !f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
     var opcao = function (v, t) { return '<label class="ck"><input type="radio" name="area-modo" value="' + v + '"' + (AREA.modo === v ? ' checked' : '') + ' onchange="mostrarBairrosArea()"> ' + t + '</label>'; };
     f.innerHTML = (AREA.meu_bairro_id ? opcao('bairro', 'Somente meu bairro') : '') +
       opcao('escolhidos', AREA.meu_bairro_id ? 'Meu bairro + bairros que eu escolher' : 'Bairros que eu escolher') +
