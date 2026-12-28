@@ -29,6 +29,8 @@
 
   async function regAtual() {
     if (!('serviceWorker' in navigator)) throw new Error('Este navegador não suporta notificações Push.');
+    if (!window.isSecureContext) throw new Error('Notificações exigem o app aberto por HTTPS. Abra o endereço oficial do Trem de Tudo no navegador.');
+    if (window.top !== window.self) throw new Error('O navegador bloqueou notificações nesta prévia incorporada. Abra o app em uma aba própria e tente novamente.');
     var reg = await limite(navigator.serviceWorker.getRegistration(), 7000, 'O navegador demorou para localizar o serviço de notificações. Atualize a página e tente de novo.');
     if (!reg) reg = await limite(navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), 10000, 'Não consegui preparar as notificações. Verifique a conexão e tente de novo.');
     if (!reg.active) reg = await limite(navigator.serviceWorker.ready, 12000, 'O serviço de notificações ainda não iniciou. Atualize a página e tente de novo.');
@@ -61,11 +63,14 @@
         if (!pub || !pub.chave_publica) throw new Error('O servidor não está com Push configurado (chave pública ausente).');
         sub = await limite(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(pub.chave_publica) }), 15000, 'O navegador não concluiu a inscrição Push. Confira as permissões do site.');
       }
-      try { await salvar(sub); } catch (e) { toast(e.message || 'Inscrição criada, mas o servidor não confirmou o cadastro.'); }
+      await salvar(sub);
       toast('Avisos ativados neste aparelho.');
       return true;
     } catch (e) {
-      toast(e.message || 'Não consegui configurar as notificações.');
+      var detalhe = e && (e.name === 'NotAllowedError' || /permission denied|not allowed/i.test(e.message || ''))
+        ? 'O navegador bloqueou o registro das notificações. Abra o app em uma aba própria por HTTPS e permita notificações para este site nas configurações do navegador.'
+        : (e.message || 'Não consegui configurar as notificações.');
+      toast(detalhe);
       return false;
     } finally { pintar(); }
   }
