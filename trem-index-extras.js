@@ -34,6 +34,13 @@
     id = Number(id) || 0; if (!id) return;
     if (lidas.indexOf(id) < 0) { lidas.push(id); lidas = lidas.slice(-60); try { localStorage.setItem(K_LIDAS, JSON.stringify(lidas)); } catch (_) {} }
   }
+  function chavePopupItem(n) {
+    return n && n._aviso ? 'aviso:' + (Number(n.id) - 1000000000) : 'notificacao:' + Number(n && n.id || 0);
+  }
+  function popupJaVisto(n) {
+    try { return JSON.parse(localStorage.getItem('tt:popup-vistos') || '[]').indexOf(chavePopupItem(n)) >= 0; }
+    catch (_) { return false; }
+  }
   function ponto(v) { var d = $('tt-messages-dot'); if (d) d.classList.toggle('hidden', !v); }
 
   var css = document.createElement('style');
@@ -151,21 +158,21 @@
     var maior = lista.reduce(function (a, n) { return Math.max(a, Number(n.id) || 0); }, 0);
     if (ultimo && maior > ultimo) {
       var nova = lista.filter(function (n) { return Number(n.id) === maior; })[0] || lista[0];
-      var temNova = lista.some(function (n) { return Number(n.id) > ultimo && lidas.indexOf(Number(n.id) || 0) < 0; });
+      var temNova = lista.some(function (n) { return Number(n.id) > ultimo && lidas.indexOf(Number(n.id) || 0) < 0 && !popupJaVisto(n); });
       if (temNova) {
         ponto(true);
         if (window.TremPush && typeof window.TremPush.apitoTrem === 'function') window.TremPush.apitoTrem();
         else { try { if (navigator.vibrate) navigator.vibrate([140, 90, 260]); } catch (_) {} }
         // Show toast only once per actual item; keep history in the bell.
         var kToast='tt:toast-vistos';var toastVistos=[];try{toastVistos=JSON.parse(localStorage.getItem(kToast)||'[]');}catch(_){}
-        var unseen=lista.filter(function(n){return Number(n.id)>ultimo&&toastVistos.indexOf(Number(n.id))<0;});
+        var unseen=lista.filter(function(n){return Number(n.id)>ultimo&&toastVistos.indexOf(Number(n.id))<0&&!popupJaVisto(n);});
         unseen.forEach(function(n){toastVistos.push(Number(n.id));});
         try{localStorage.setItem(kToast,JSON.stringify(toastVistos.slice(-100)));}catch(_){}
         if(unseen.length){
-          toast('Nova mensagem: ' + (nova.titulo || 'Aviso'));
-          var chavePop = (nova._aviso ? '' : 'n') + nova.id;
-          mostrar({ id: nova._aviso ? nova.id : chavePop, titulo: nova.titulo, texto: nova.texto, imagem: nova.imagem });
-          if (!nova._aviso) marcarVisto(chavePop);
+          var atual = unseen[0], avisoId = atual._aviso ? Number(atual.id) - 1000000000 : null;
+          toast('Nova mensagem: ' + (atual.titulo || 'Aviso'));
+          mostrar({ id: atual.id, _aviso: !!atual._aviso, _legacyId: avisoId, _notifId: atual._aviso ? null : atual.id,
+            _popupKey: chavePopupItem(atual), titulo: atual.titulo, texto: atual.texto, imagem: atual.imagem });
         }
       } else if (!ultimo && maior) {
         // Initialize baseline on first load: do not toast old notifications again.
@@ -188,20 +195,35 @@
     });
   }
 
-  /* ---------- aviso do gestor: popup só uma vez por browser; histórico fica no sino ---------- */
+  /* ---------- avisos: popup só uma vez; histórico fica no sino ---------- */
   var mostrado = false;
   function lerVistos() { try { return JSON.parse(localStorage.getItem('trem-avisos-visto') || '[]'); } catch (_) { return []; } }
-  function marcarVisto(id){var v=lerVistos();if(v.indexOf(id)<0)v.push(id);try{localStorage.setItem('trem-avisos-visto',JSON.stringify(v.slice(-100)));}catch(_){} }
+  function lerPopupsVistos() { try { return JSON.parse(localStorage.getItem('tt:popup-vistos') || '[]'); } catch (_) { return []; } }
+  function chavePopup(a) {
+    if (a && a._popupKey) return String(a._popupKey);
+    if (a && a._aviso) return 'aviso:' + Math.max(0, (Number(a.id) || 1000000000) - 1000000000);
+    return 'aviso:' + String(a && a.id != null ? a.id : '');
+  }
+  function marcarVisto(a) {
+    var k = chavePopup(a), v = lerPopupsVistos();
+    if (v.indexOf(k) < 0) v.push(k);
+    try { localStorage.setItem('tt:popup-vistos', JSON.stringify(v.slice(-150))); } catch (_) {}
+    var old = lerVistos(), legacyId = a && a._legacyId != null ? a._legacyId : (a && a._aviso ? Number(a.id) - 1000000000 : (a && !a._popupKey ? a.id : null));
+    if (legacyId != null && old.indexOf(legacyId) < 0) old.push(legacyId);
+    if (legacyId != null) try { localStorage.setItem('trem-avisos-visto', JSON.stringify(old.slice(-100))); } catch (_) {}
+  }
   function mostrar(a) {
-    var vistos = lerVistos();
-    if (!a || vistos.indexOf(a.id) >= 0 || document.querySelector('.av-ov')) return;
+    var vistos = lerVistos(), popupVistos = lerPopupsVistos(), chave = a && chavePopup(a);
+    var legado = a && a._legacyId != null ? a._legacyId : (a && a._aviso ? Number(a.id) - 1000000000 : (a && !a._popupKey ? a.id : null));
+    if (!a || popupVistos.indexOf(chave) >= 0 || (legado != null && vistos.indexOf(legado) >= 0) || document.querySelector('.av-ov')) return;
     var o = document.createElement('div'); o.className = 'av-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     o.innerHTML = '<div class="av-box">' + (a.imagem ? '<img src="' + esc(midia(a.imagem)) + '" alt="">' : '') +
       (a.titulo ? '<h2 class="h2">' + esc(a.titulo) + '</h2>' : '') + (a.texto ? '<p style="margin:8px 0 14px">' + esc(a.texto) + '</p>' : '') +
       '<button class="btn btn-primary btn-block">Entendi</button></div>';
     var fim = function () {
-      marcarVisto(a.id);
-      marcarLida(a.id);
+      marcarVisto(a);
+      if (a._notifId != null) marcarLida(a._notifId);
+      else if (!a._aviso) marcarLida(a.id);
       o.remove();
       conferir();
     };
@@ -211,6 +233,7 @@
   }
   window.TremAviso = function (aviso) {
     if (!aviso) return;
+    aviso = Object.assign({}, aviso, { _popupKey: 'aviso:' + aviso.id, _legacyId: aviso.id });
     var tentar = function (n) {
       if (document.getElementById('splash') || document.getElementById('tt-inst')) {
         if (n < 40) setTimeout(function () { tentar(n + 1); }, 1500);
@@ -218,7 +241,7 @@
       }
       mostrar(aviso);
     };
-    if (mostrado && lerVistos().indexOf(aviso.id) >= 0) return;
+    if (mostrado && (lerVistos().indexOf(aviso.id) >= 0 || lerPopupsVistos().indexOf(chavePopup(aviso)) >= 0)) return;
     mostrado = true;
     setTimeout(function () { tentar(0); }, 1500);
   };

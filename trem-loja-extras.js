@@ -89,19 +89,6 @@
     }).catch(function (e) { msgAberta = false; toast(e.message); });
   };
 
-  /* ---- aviso do gestor em modal (1 vez por aviso) ---- */
-  function avisos() {
-    tremIr('/api/comerciante/avisos').then(function (d) {
-      var vistos = []; try { vistos = JSON.parse(localStorage.getItem('trem-avisos-loja') || '[]'); } catch (_) {}
-      var novo = (d.avisos || []).find(function (a) { return vistos.indexOf(a.id) < 0; });
-      if (!novo) return;
-      var o = overlay((novo.imagem ? '<img src="' + esc(midia(novo.imagem)) + '" alt="" style="width:100%;border-radius:14px;margin-bottom:12px">' : '') +
-        (novo.titulo ? '<h2 class="h2">' + esc(novo.titulo) + '</h2>' : '') + (novo.texto ? '<p>' + esc(novo.texto) + '</p>' : '') +
-        '<button class="btn btn-primary btn-block" id="lx-ok" style="margin-top:12px">Entendi</button>', false);
-      o.querySelector('#lx-ok').onclick = function () { vistos.push(novo.id); try { localStorage.setItem('trem-avisos-loja', JSON.stringify(vistos.slice(-30))); } catch (_) {} o.remove(); };
-    }).catch(function () {});
-  }
-
   function atualizar() {
     if (!tremTk()) return;
     tremIr('/api/comerciante/assinatura').then(function (d) {
@@ -120,6 +107,6 @@
     });
   };
 
-  setTimeout(function () { atualizar(); avisos(); }, 1500);
+  setTimeout(atualizar, 1500);
   setInterval(function () { if (!document.hidden) { atualizar(); } }, 60000);
 })();

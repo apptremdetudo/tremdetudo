@@ -158,6 +158,9 @@ a { color:var(--brand-text); text-decoration:none; font-weight:600; }
 .cat:hover .dot, .cat:focus-visible .dot {
   animation:trem-balanco .55s ease-in-out;
 }
+.cat .dot, .cat-tile i, .store .marca i {
+  animation:trem-balanco 1.45s ease-in-out infinite;
+}
 
 /* Quem prefere menos movimento recebe a marca parada, no lugar certo. */
 @media (prefers-reduced-motion: reduce) {
@@ -165,7 +168,8 @@ a { color:var(--brand-text); text-decoration:none; font-weight:600; }
   .iconbtn:hover i, .btn:hover i, .tab:hover i, .cat:hover .dot i,
   .add:hover i, .seg button:hover i, .brand:hover .brand-engine svg,
   .store:hover .marca i, .hl-dia:hover .marca i,
-  .cat:hover .dot, .cat:focus-visible .dot { animation:none !important; }
+  .cat:hover .dot, .cat:focus-visible .dot,
+  .cat .dot, .cat-tile i, .store .marca i { animation:none !important; }
   .brand-engine::after { display:none; }
 }
 

@@ -1,202 +1,85 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trem de Tudo: tem de tudo quanto é trem, uai!</title>
-<meta name="description" content="Peça, venda e entregue no seu bairro com o Trem de Tudo.">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="icon.png">
-<script src="trem-splash.js"></script>
-<style>
-:root{--l:#00C853;--lt:#007A33;--bg:#fff;--card:#F7F7F7;--tx:#111;--mu:#6E6E6E;--bd:#E8E8E8;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-tema=light]){--bg:#0F0F0F;--card:#1C1C1C;--tx:#F5F5F5;--mu:#CFCFCF;--bd:#2A2A2A;--lt:#00C853;color-scheme:dark}}
-:root[data-tema=dark]{--bg:#0F0F0F;--card:#1C1C1C;--tx:#F5F5F5;--mu:#CFCFCF;--bd:#2A2A2A;--lt:#00C853;color-scheme:dark}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;scroll-padding-top:70px}
-body{background:var(--bg);color:var(--tx);font:400 1.05rem/1.6 Inter,system-ui,sans-serif}
-h1,h2,h3,.logo{font-family:Inter,sans-serif;line-height:1.15}
-h2{font-size:clamp(1.7rem,5vw,2.4rem);margin-bottom:16px}
-.w{max-width:980px;margin:auto;padding:0 18px}
-section{padding:52px 0}
-header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--bd);z-index:5}
-header .w{display:flex;gap:16px;align-items:center;min-height:62px}
-.logo{font-size:1.45rem;font-weight:800;text-decoration:none;color:var(--tx)}
-.logo b{color:var(--l)}
-nav{margin-left:auto;display:flex;gap:16px}
-nav a{color:var(--mu);text-decoration:none;font-weight:600}
-button{font:inherit;cursor:pointer;color:var(--tx)}
-#tema{background:none;border:1px solid var(--bd);border-radius:20px;padding:2px 12px}
-.btn{display:inline-block;background:var(--l);color:#111;font-weight:800;padding:12px 22px;border-radius:30px;text-decoration:none}
-.btn.o{background:none;color:var(--tx);border:2px solid var(--l)}
-.acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-h1{font-size:clamp(2.3rem,8vw,4.4rem);max-width:14ch}
-.lead{max-width:56ch;color:var(--mu);margin-top:14px}
-.trilho{position:relative;height:70px;margin-top:30px;overflow:hidden;border-bottom:6px dashed var(--bd)}
-.trem{position:absolute;bottom:0;font-size:2.6rem;white-space:nowrap;animation:andar 11s linear infinite}
-.trem span{display:inline-block;transform:scaleX(-1)}
-@keyframes andar{from{left:-170px}to{left:100%}}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chips span{background:var(--card);border:1px solid var(--bd);border-radius:30px;padding:8px 16px;font-weight:600}
-.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.abas button{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 4px;font-weight:800}
-.abas button[aria-selected=true]{background:var(--l);color:#111}
-.painel ol{margin:22px 0;padding-left:22px}
-.painel li{margin-bottom:10px}
-li::marker{color:var(--l);font-weight:800}
-.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-.item{border-top:4px solid var(--l);padding-top:10px}
-.item p,.plano li{color:var(--mu)}
-.faixa{background:var(--card)}
-.plano{background:var(--bg);border:1px solid var(--bd);border-radius:18px;padding:20px}
-.plano strong{display:block;font:800 1.9rem Inter,sans-serif;color:var(--lt)}
-.plano ul{padding-left:18px}
-details{border-bottom:1px solid var(--bd);padding:14px 0}
-summary{font-weight:800;cursor:pointer}
-footer{border-top:6px solid var(--l);padding:30px 0;color:var(--mu);text-align:center}
-@media(max-width:700px){nav{display:none}#tema{margin-left:auto}}
-@media(prefers-reduced-motion:reduce){.trem{animation:none;left:10px}html{scroll-behavior:auto}}
-.logo img{display:block;width:150px}
-.telas{display:flex;gap:14px;overflow-x:auto}.telas img{width:220px;border-radius:18px;border:1px solid var(--bd)}
-.qr{background:#fff;width:180px;padding:8px;border-radius:14px;margin-top:18px}.qr svg{display:block;width:100%;height:auto}
-.zap{position:fixed;right:16px;bottom:16px;z-index:6;box-shadow:0 4px 14px #0005}
-footer a:not(.logo){color:var(--lt)}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f5">
+  <meta name="description" content="Encontre lojas, serviços e entregas perto de você com o Trem de Tudo, feito em Nova Serrana, MG.">
+  <title>Trem de Tudo | O seu bairro em movimento</title>
+  <link rel="icon" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root{color-scheme:light;--bg:#f5f8f5;--paper:#fff;--ink:#14231a;--muted:#637268;--line:#e1e9e2;--green:#078b47;--green-dark:#075c35;--mint:#def6e8;--yellow:#f5c64d;--shadow:0 22px 60px rgba(21,54,34,.10)}
+    :root[data-tema=dark]{color-scheme:dark;--bg:#101913;--paper:#17231b;--ink:#edf7ef;--muted:#a9b9ad;--line:#2a3b30;--green:#3bd17b;--green-dark:#c6f4d8;--mint:#203b2b;--shadow:0 22px 60px rgba(0,0,0,.28)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "DM Sans",system-ui,sans-serif}a{color:inherit}button{font:inherit}.wrap{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+    .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{min-height:76px;display:flex;align-items:center;gap:28px}.brand{display:flex;align-items:center;text-decoration:none;flex:none}.brand img{width:158px;height:auto;display:block}.links{display:flex;align-items:center;gap:24px;margin-left:auto}.links a{text-decoration:none;color:var(--muted);font-size:14px;font-weight:700}.links a:hover{color:var(--green)}.nav-actions{display:flex;align-items:center;gap:10px}.theme{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border:1px solid transparent;border-radius:12px;background:var(--green);color:#fff;text-decoration:none;font-size:14px;font-weight:800;transition:transform .18s,box-shadow .18s,background .18s}.btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(7,139,71,.2);background:var(--green-dark);color:#fff}.btn.outline{background:var(--paper);border-color:var(--line);color:var(--ink)}.btn.outline:hover{border-color:var(--green);color:var(--green-dark)}
+    .hero{padding:72px 0 62px;overflow:hidden}.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:48px}.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #bce8cb;border-radius:99px;background:var(--mint);color:var(--green-dark);font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.eyebrow i{color:var(--green)}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:Manrope,"DM Sans",sans-serif;line-height:1.13}h1{max-width:690px;margin:18px 0;font-size:clamp(42px,6vw,72px);letter-spacing:-.055em}h1 em{font-style:normal;color:var(--green)}.lead{max-width:590px;color:var(--muted);font-size:18px}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.fine{margin-top:15px;color:var(--muted);font-size:13px}.visual{min-height:430px;position:relative;display:grid;place-items:center}.visual-glow{position:absolute;width:min(420px,90%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#c5f1d4 0%,#e7f8ed 52%,transparent 72%)}:root[data-tema=dark] .visual-glow{background:radial-gradient(circle,#214b32 0%,#17271d 55%,transparent 73%)}.phone{position:relative;width:min(280px,75vw);padding:14px;border:1px solid rgba(255,255,255,.55);border-radius:34px;background:var(--paper);box-shadow:0 30px 80px rgba(17,64,37,.22);transform:rotate(-4deg)}.phone-top{display:flex;align-items:center;gap:9px;padding:8px 5px 14px}.phone-top img{width:34px;height:34px;object-fit:contain}.phone-top b{font:800 13px Manrope}.phone-top span{display:block;color:var(--muted);font-size:11px}.app-search{padding:10px 12px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:12px}.app-search i{margin-right:7px;color:var(--green)}.app-label{margin:18px 0 9px;font:800 13px Manrope}.app-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.app-cat{padding:10px 4px 7px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:9px;color:var(--muted)}.app-cat i{display:block;margin-bottom:5px;color:var(--green);font-size:16px}.app-card{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px;border-radius:12px;background:var(--bg)}.app-card .shopmark{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--mint);color:var(--green);font-size:16px}.app-card b{display:block;font-size:11px}.app-card span{font-size:10px;color:var(--muted)}.float-note{position:absolute;right:0;bottom:45px;display:flex;align-items:center;gap:10px;padding:13px 16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:var(--shadow);font-size:12px;font-weight:700}.float-note i{color:var(--green);font-size:18px}.float-note small{display:block;color:var(--muted);font-weight:500}
+    .trust{padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper)}.trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.trust-item{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700}.trust-item i{color:var(--green);font-size:17px}
+    section{padding:82px 0}.section-head{max-width:700px;margin-bottom:32px}.kicker{margin-bottom:9px;color:var(--green);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.11em}.section-head h2{margin-bottom:12px;font-size:clamp(30px,4vw,46px);letter-spacing:-.04em}.section-head p{margin-bottom:0;color:var(--muted);font-size:17px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step,.benefit,.plan,.faq details,.store-card{border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 7px 24px rgba(20,50,31,.035)}.step{padding:24px}.step-icon{width:48px;height:48px;display:grid;place-items:center;margin-bottom:19px;border-radius:15px;background:var(--mint);color:var(--green);font-size:20px}.step h3,.benefit h3{margin-bottom:8px;font-size:18px}.step p,.benefit p{margin:0;color:var(--muted);font-size:14px}.step-no{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .benefits{background:var(--paper);border-block:1px solid var(--line)}.benefit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.benefit{padding:20px;background:var(--bg);box-shadow:none}.benefit i{display:block;margin-bottom:14px;color:var(--green);font-size:20px}.benefit h3{font-size:15px}.benefit p{font-size:13px}
+    .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.plan{position:relative;padding:24px}.plan.featured{border:2px solid var(--green);box-shadow:0 16px 42px rgba(7,139,71,.10)}.plan-badge{position:absolute;right:15px;top:15px;padding:5px 9px;border-radius:99px;background:var(--mint);color:var(--green-dark);font-size:10px;font-weight:800}.plan h3{margin:0 0 7px;font-size:20px}.plan .audience{min-height:38px;color:var(--muted);font-size:13px}.price{margin:17px 0 2px;font:800 32px Manrope;letter-spacing:-.05em}.price small{font:600 12px "DM Sans";letter-spacing:0;color:var(--muted)}.plan ul{display:grid;gap:9px;margin:19px 0 23px;padding:0;list-style:none;color:var(--muted);font-size:13px}.plan li i{margin-right:8px;color:var(--green)}.plan .btn{width:100%}.plans-note{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    .stores{padding-top:22px}.store-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.store-card{display:flex;align-items:center;gap:11px;padding:14px}.store-logo{width:46px;height:46px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--mint);color:var(--green);font-size:18px}.store-logo img{width:100%;height:100%;object-fit:cover}.store-card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.store-card span{display:block;color:var(--muted);font-size:11px}
+    .faq{max-width:820px;margin:auto}.faq details{margin:9px 0;padding:0 18px;box-shadow:none}.faq summary{padding:17px 0;cursor:pointer;font-weight:800;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq summary:after{float:right;content:"+";color:var(--green);font-size:20px}.faq details[open] summary:after{content:"−"}.faq details p{margin:0 0 17px;color:var(--muted);font-size:14px}
+    .final{padding:0 0 80px}.final-box{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:34px;border-radius:24px;background:linear-gradient(120deg,#075c35,#0b9b52);color:white}.final-box h2{max-width:540px;margin:0;font-size:clamp(25px,4vw,38px);letter-spacing:-.04em}.final-box p{margin:8px 0 0;color:rgba(255,255,255,.78)}.final-box .btn{flex:none;background:#fff;color:#075c35}.footer{padding:28px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px}.footer-brand img{width:132px;display:block}.footer-links{display:flex;flex-wrap:wrap;gap:16px}.footer-links a{text-decoration:none}.footer-links a:hover{color:var(--green)}
+    @media(max-width:850px){.links{gap:13px}.hero-grid{gap:20px}.store-grid{grid-template-columns:repeat(2,1fr)}.benefit-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:650px){.wrap{width:min(100% - 30px,540px)}.nav{min-height:64px;gap:12px}.brand img{width:132px}.links{display:none}.nav-actions{margin-left:auto}.nav-actions .btn{padding:10px 12px;font-size:12px}.hero{padding:48px 0 40px}.hero-grid{grid-template-columns:1fr}.hero-copy{text-align:center}.hero-copy .lead{margin-inline:auto}.hero-actions{justify-content:center}.visual{min-height:360px}.phone{width:250px}.float-note{right:4px;bottom:18px}.trust-row{grid-template-columns:1fr;gap:10px}.trust-item{justify-content:flex-start}.trust-item:nth-child(n+3){display:none}section{padding:62px 0}.steps,.plans{grid-template-columns:1fr}.step{padding:20px}.benefit-grid{gap:9px}.benefit{padding:15px}.store-grid{grid-template-columns:1fr 1fr}.final-box{display:block;padding:25px}.final-box .btn{margin-top:20px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{gap:12px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
 </head>
 <body>
-<header><div class="w">
-<a class="logo" href="#topo"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo"></a>
-<nav><a href="#como">Como funciona</a><a href="#confianca">Confiança</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
-<button id="tema" aria-label="Alternar tema claro ou escuro">◐</button>
-</div></header>
-
-<main id="topo">
-<section class="w">
-<h1>Tem de tudo quanto é trem, UAI!</h1>
-<p class="lead">Do supermercado à manicure, da lanchonete à costureira: o Trem de Tudo junta o comércio e os serviços do seu bairro num aplicativo só.</p>
-<div class="acoes"><a class="btn" href="index.html">Quero pedir</a><a class="btn o" href="loja.html">Cadastrar minha loja</a><a class="btn o" href="entregador.html">Quero entregar</a></div>
-<div class="trilho" aria-hidden="true"><div class="trem"><span>🚂</span>🛒🍔✂️</div></div>
-</section>
-
-<section class="w">
-<h2>O que você encontra</h2>
-<div class="chips"><span>🛒 Mercearia e supermercado</span><span>🍔 Lanchonete</span><span>🧱 Material de construção</span><span>💇 Salão de beleza</span><span>💅 Manicure</span><span>🧵 Costureira</span><span>🏋️ Academia</span><span>➕ E muito mais</span></div>
-</section>
-
-<section class="faixa" id="como"><div class="w">
-<h2>Como funciona pra você</h2>
-<div class="abas" role="tablist">
-<button role="tab" aria-selected="true" data-p="0">Sou cliente</button>
-<button role="tab" aria-selected="false" data-p="1">Sou lojista</button>
-<button role="tab" aria-selected="false" data-p="2">Sou entregador</button>
-</div>
-<div class="painel">
-<ol><li>Faça seu cadastro grátis e use com responsabilidade.</li><li>Abra o app e escolha a loja ou o serviço.</li><li>Monte o pedido e use o cupom da loja, se houver.</li><li>Pague por Pix, cartão (link de pagamento) ou dinheiro.</li><li>Acompanhe em “Meus pedidos” até chegar.</li></ol>
-<p>Perto de casa, sem ficar caçando número de telefone, e com o dinheiro girando no seu bairro.</p>
-<div class="acoes"><a class="btn" href="index.html">Fazer meu cadastro</a></div>
-</div>
-<div class="painel" hidden>
-<ol><li>Cadastre a loja, acesse o painel e teste um plano por 30 dias.</li><li>Coloque seus produtos com fotos, sua chave Pix e seu link de pagamento.</li><li>Receba os pedidos direto no painel.</li><li>Entregue com seu entregador ou com um parceiro do app.</li></ol>
-<p>Sem taxa por venda: você paga só a mensalidade. Tem cupons, capa personalizada e métricas da loja.</p>
-<div class="acoes"><a class="btn" href="loja.html">Cadastrar minha loja</a></div>
-</div>
-<div class="painel" hidden>
-<ol><li>Preencha os dados completos (moto ou bicicleta) e aguarde a aprovação do gestor.</li><li>Receba as chamadas de entrega do bairro.</li><li>Retire na loja e leve até o cliente.</li><li>Entregou? A taxa entra em “A receber”, com extrato por loja.</li></ol>
-<p>Renda perto de casa. A loja faz o repasse e você confere cada valor no extrato.</p>
-<div class="acoes"><a class="btn" href="entregador.html">Quero ser entregador</a></div>
-</div>
-</div></section>
-
-<section class="w" id="confianca">
-<h2>Por que dá pra confiar</h2>
-<div class="grade">
-<div class="item"><h3>Pagamento direto à loja</h3><p>Seu dinheiro vai para quem vende. A loja confirma o pagamento do pedido.</p></div>
-<div class="item"><h3>Pedido acompanhado</h3><p>Você vê o andamento do pedido dentro do app.</p></div>
-<div class="item"><h3>Valores separados</h3><p>O valor do pedido e a taxa de entrega aparecem cada um no seu lugar.</p></div>
-<div class="item"><h3>Feito no bairro</h3><p>Nasceu em Nova Serrana, para atender quem mora e trabalha por aqui.</p></div>
-</div>
-</section>
-
-<section class="faixa" id="planos"><div class="w">
-<h2>Planos para quem vende</h2>
-<p class="lead">O cadastro é grátis. A loja testa por 30 dias e não há taxa por venda.</p>
-<h3 style="margin:24px 0 12px">Lojas</h3>
-<div class="grade">
-<div class="plano"><h3>Vitrine</h3><strong>R$ 49,90</strong>por mês<ul><li>Até 10 produtos</li><li>Sem entregador próprio: usa o parceiro do Trem de Tudo</li></ul></div>
-<div class="plano"><h3>Loja Cheia</h3><strong>R$ 69,90</strong>por mês<ul><li>Até 25 produtos</li><li>1 entregador cadastrado</li></ul></div>
-<div class="plano"><h3>Shopping VIP</h3><strong>R$ 79,90</strong>por mês<ul><li>Produtos e entregadores ilimitados</li><li>Topo da categoria e do bairro</li><li>Selo e banner no Destaque do Dia</li></ul></div>
-</div>
-<h3 style="margin:28px 0 12px">Profissionais de serviços</h3>
-<div class="grade">
-<div class="plano"><h3>Profissional</h3><strong>R$ 19,90</strong>por mês<ul><li>Até 5 serviços cadastrados</li><li>Agenda com horários</li></ul></div>
-<div class="plano"><h3>Destaque</h3><strong>R$ 29,90</strong>por mês<ul><li>Serviços ilimitados</li><li>Destaque na vitrine de serviços</li><li>Topo da lista e selo</li><li>Banner no Destaque do Dia</li></ul></div>
-</div>
-</div></section>
-
-<section class="w" id="duvidas">
-<h2>Dúvidas comuns</h2>
-<details><summary>O cadastro é pago?</summary><p>Não. O cadastro é gratuito para todos.</p></details>
-<details><summary>O Trem de Tudo cobra taxa por venda?</summary><p>Não. Lojas e profissionais pagam uma mensalidade.</p></details>
-<details><summary>Como eu pago um pedido?</summary><p>Por Pix, link de pagamento (cartão) ou dinheiro. No Pix e no link, toque em “Já paguei” e aguarde a loja confirmar.</p></details>
-<details><summary>Quem faz a entrega?</summary><p>O entregador da própria loja ou um entregador parceiro do app.</p></details>
-<details><summary>Posso entregar de bicicleta?</summary><p>Pode, sim.</p></details>
-<details><summary>O que acontece depois dos 30 dias de teste?</summary><p>A loja escolhe um plano para continuar ativa.</p></details>
-</section>
-
-<section class="w" id="telas" hidden><h2>Veja o app por dentro</h2><div class="telas"></div></section>
-<section class="w" id="lojas" hidden><h2>Lojas que já estão no trem</h2><div class="grade"></div></section>
-<section class="w" id="depo" hidden><h2>Quem já embarcou</h2><div class="grade"></div></section>
-<section class="w" id="instalar"><h2>Instale no celular</h2><p class="lead">Aponte a câmera para o código, ou toque no botão. No app, escolha instalar ou “Adicionar à tela inicial”.</p><div class="qr"><svg version="1.1" viewBox="0 0 35 35" xmlns="http://www.w3.org/2000/svg"><path d="M1,1H2V2H1zM2,1H3V2H2zM3,1H4V2H3zM4,1H5V2H4zM5,1H6V2H5zM6,1H7V2H6zM7,1H8V2H7zM9,1H10V2H9zM10,1H11V2H10zM11,1H12V2H11zM13,1H14V2H13zM14,1H15V2H14zM15,1H16V2H15zM19,1H20V2H19zM21,1H22V2H21zM23,1H24V2H23zM27,1H28V2H27zM28,1H29V2H28zM29,1H30V2H29zM30,1H31V2H30zM31,1H32V2H31zM32,1H33V2H32zM33,1H34V2H33zM1,2H2V3H1zM7,2H8V3H7zM9,2H10V3H9zM10,2H11V3H10zM14,2H15V3H14zM15,2H16V3H15zM20,2H21V3H20zM22,2H23V3H22zM23,2H24V3H23zM25,2H26V3H25zM27,2H28V3H27zM33,2H34V3H33zM1,3H2V4H1zM3,3H4V4H3zM4,3H5V4H4zM5,3H6V4H5zM7,3H8V4H7zM9,3H10V4H9zM10,3H11V4H10zM12,3H13V4H12zM14,3H15V4H14zM15,3H16V4H15zM19,3H20V4H19zM21,3H22V4H21zM22,3H23V4H22zM23,3H24V4H23zM24,3H25V4H24zM25,3H26V4H25zM27,3H28V4H27zM29,3H30V4H29zM30,3H31V4H30zM31,3H32V4H31zM33,3H34V4H33zM1,4H2V5H1zM3,4H4V5H3zM4,4H5V5H4zM5,4H6V5H5zM7,4H8V5H7zM10,4H11V5H10zM11,4H12V5H11zM13,4H14V5H13zM15,4H16V5H15zM16,4H17V5H16zM17,4H18V5H17zM19,4H20V5H19zM20,4H21V5H20zM21,4H22V5H21zM22,4H23V5H22zM25,4H26V5H25zM27,4H28V5H27zM29,4H30V5H29zM30,4H31V5H30zM31,4H32V5H31zM33,4H34V5H33zM1,5H2V6H1zM3,5H4V6H3zM4,5H5V6H4zM5,5H6V6H5zM7,5H8V6H7zM9,5H10V6H9zM10,5H11V6H10zM11,5H12V6H11zM12,5H13V6H12zM14,5H15V6H14zM16,5H17V6H16zM17,5H18V6H17zM19,5H20V6H19zM20,5H21V6H20zM22,5H23V6H22zM27,5H28V6H27zM29,5H30V6H29zM30,5H31V6H30zM31,5H32V6H31zM33,5H34V6H33zM1,6H2V7H1zM7,6H8V7H7zM11,6H12V7H11zM12,6H13V7H12zM16,6H17V7H16zM17,6H18V7H17zM21,6H22V7H21zM24,6H25V7H24zM27,6H28V7H27zM33,6H34V7H33zM1,7H2V8H1zM2,7H3V8H2zM3,7H4V8H3zM4,7H5V8H4zM5,7H6V8H5zM6,7H7V8H6zM7,7H8V8H7zM9,7H10V8H9zM11,7H12V8H11zM13,7H14V8H13zM15,7H16V8H15zM17,7H18V8H17zM19,7H20V8H19zM21,7H22V8H21zM23,7H24V8H23zM25,7H26V8H25zM27,7H28V8H27zM28,7H29V8H28zM29,7H30V8H29zM30,7H31V8H30zM31,7H32V8H31zM32,7H33V8H32zM33,7H34V8H33zM10,8H11V9H10zM14,8H15V9H14zM16,8H17V9H16zM17,8H18V9H17zM19,8H20V9H19zM20,8H21V9H20zM23,8H24V9H23zM25,8H26V9H25zM1,9H2V10H1zM4,9H5V10H4zM5,9H6V10H5zM6,9H7V10H6zM7,9H8V10H7zM8,9H9V10H8zM9,9H10V10H9zM10,9H11V10H10zM12,9H13V10H12zM13,9H14V10H13zM15,9H16V10H15zM17,9H18V10H17zM18,9H19V10H18zM24,9H25V10H24zM26,9H27V10H26zM29,9H30V10H29zM31,9H32V10H31zM32,9H33V10H32zM33,9H34V10H33zM1,10H2V11H1zM3,10H4V11H3zM6,10H7V11H6zM9,10H10V11H9zM11,10H12V11H11zM13,10H14V11H13zM14,10H15V11H14zM15,10H16V11H15zM16,10H17V11H16zM17,10H18V11H17zM18,10H19V11H18zM19,10H20V11H19zM20,10H21V11H20zM23,10H24V11H23zM24,10H25V11H24zM29,10H30V11H29zM30,10H31V11H30zM31,10H32V11H31zM32,10H33V11H32zM2,11H3V12H2zM4,11H5V12H4zM6,11H7V12H6zM7,11H8V12H7zM9,11H10V12H9zM12,11H13V12H12zM13,11H14V12H13zM14,11H15V12H14zM16,11H17V12H16zM21,11H22V12H21zM22,11H23V12H22zM23,11H24V12H23zM24,11H25V12H24zM25,11H26V12H25zM26,11H27V12H26zM27,11H28V12H27zM29,11H30V12H29zM30,11H31V12H30zM31,11H32V12H31zM32,11H33V12H32zM33,11H34V12H33zM1,12H2V13H1zM3,12H4V13H3zM4,12H5V13H4zM5,12H6V13H5zM6,12H7V13H6zM13,12H14V13H13zM14,12H15V13H14zM16,12H17V13H16zM17,12H18V13H17zM19,12H20V13H19zM21,12H22V13H21zM23,12H24V13H23zM24,12H25V13H24zM28,12H29V13H28zM31,12H32V13H31zM1,13H2V14H1zM2,13H3V14H2zM3,13H4V14H3zM4,13H5V14H4zM7,13H8V14H7zM8,13H9V14H8zM9,13H10V14H9zM10,13H11V14H10zM11,13H12V14H11zM13,13H14V14H13zM14,13H15V14H14zM16,13H17V14H16zM18,13H19V14H18zM20,13H21V14H20zM21,13H22V14H21zM24,13H25V14H24zM25,13H26V14H25zM27,13H28V14H27zM33,13H34V14H33zM2,14H3V15H2zM4,14H5V15H4zM9,14H10V15H9zM15,14H16V15H15zM19,14H20V15H19zM22,14H23V15H22zM24,14H25V15H24zM28,14H29V15H28zM31,14H32V15H31zM2,15H3V16H2zM5,15H6V16H5zM6,15H7V16H6zM7,15H8V16H7zM9,15H10V16H9zM10,15H11V16H10zM12,15H13V16H12zM16,15H17V16H16zM18,15H19V16H18zM20,15H21V16H20zM22,15H23V16H22zM27,15H28V16H27zM29,15H30V16H29zM2,16H3V17H2zM4,16H5V17H4zM6,16H7V17H6zM8,16H9V17H8zM9,16H10V17H9zM12,16H13V17H12zM13,16H14V17H13zM15,16H16V17H15zM17,16H18V17H17zM24,16H25V17H24zM26,16H27V17H26zM28,16H29V17H28zM29,16H30V17H29zM30,16H31V17H30zM31,16H32V17H31zM33,16H34V17H33zM1,17H2V18H1zM3,17H4V18H3zM4,17H5V18H4zM7,17H8V18H7zM12,17H13V18H12zM13,17H14V18H13zM16,17H17V18H16zM21,17H22V18H21zM23,17H24V18H23zM26,17H27V18H26zM27,17H28V18H27zM28,17H29V18H28zM29,17H30V18H29zM30,17H31V18H30zM1,18H2V19H1zM3,18H4V19H3zM9,18H10V19H9zM10,18H11V19H10zM12,18H13V19H12zM14,18H15V19H14zM15,18H16V19H15zM16,18H17V19H16zM18,18H19V19H18zM19,18H20V19H19zM20,18H21V19H20zM21,18H22V19H21zM23,18H24V19H23zM27,18H28V19H27zM29,18H30V19H29zM31,18H32V19H31zM32,18H33V19H32zM33,18H34V19H33zM3,19H4V20H3zM5,19H6V20H5zM7,19H8V20H7zM10,19H11V20H10zM15,19H16V20H15zM16,19H17V20H16zM18,19H19V20H18zM19,19H20V20H19zM20,19H21V20H20zM22,19H23V20H22zM24,19H25V20H24zM25,19H26V20H25zM27,19H28V20H27zM28,19H29V20H28zM30,19H31V20H30zM31,19H32V20H31zM33,19H34V20H33zM3,20H4V21H3zM5,20H6V21H5zM8,20H9V21H8zM9,20H10V21H9zM12,20H13V21H12zM15,20H16V21H15zM17,20H18V21H17zM20,20H21V21H20zM23,20H24V21H23zM25,20H26V21H25zM27,20H28V21H27zM29,20H30V21H29zM30,20H31V21H30zM31,20H32V21H31zM4,21H5V22H4zM5,21H6V22H5zM7,21H8V22H7zM8,21H9V22H8zM9,21H10V22H9zM10,21H11V22H10zM15,21H16V22H15zM16,21H17V22H16zM17,21H18V22H17zM19,21H20V22H19zM20,21H21V22H20zM21,21H22V22H21zM25,21H26V22H25zM28,21H29V22H28zM30,21H31V22H30zM33,21H34V22H33zM1,22H2V23H1zM2,22H3V23H2zM3,22H4V23H3zM4,22H5V23H4zM5,22H6V23H5zM8,22H9V23H8zM11,22H12V23H11zM12,22H13V23H12zM13,22H14V23H13zM15,22H16V23H15zM18,22H19V23H18zM20,22H21V23H20zM24,22H25V23H24zM25,22H26V23H25zM28,22H29V23H28zM29,22H30V23H29zM30,22H31V23H30zM31,22H32V23H31zM1,23H2V24H1zM3,23H4V24H3zM4,23H5V24H4zM7,23H8V24H7zM9,23H10V24H9zM11,23H12V24H11zM14,23H15V24H14zM15,23H16V24H15zM18,23H19V24H18zM19,23H20V24H19zM21,23H22V24H21zM22,23H23V24H22zM23,23H24V24H23zM24,23H25V24H24zM27,23H28V24H27zM28,23H29V24H28zM31,23H32V24H31zM32,23H33V24H32zM33,23H34V24H33zM1,24H2V25H1zM3,24H4V25H3zM5,24H6V25H5zM6,24H7V25H6zM10,24H11V25H10zM11,24H12V25H11zM14,24H15V25H14zM15,24H16V25H15zM16,24H17V25H16zM18,24H19V25H18zM23,24H24V25H23zM26,24H27V25H26zM28,24H29V25H28zM29,24H30V25H29zM31,24H32V25H31zM32,24H33V25H32zM1,25H2V26H1zM2,25H3V26H2zM3,25H4V26H3zM4,25H5V26H4zM5,25H6V26H5zM6,25H7V26H6zM7,25H8V26H7zM8,25H9V26H8zM12,25H13V26H12zM14,25H15V26H14zM15,25H16V26H15zM25,25H26V26H25zM26,25H27V26H26zM27,25H28V26H27zM28,25H29V26H28zM29,25H30V26H29zM30,25H31V26H30zM33,25H34V26H33zM9,26H10V27H9zM10,26H11V27H10zM11,26H12V27H11zM14,26H15V27H14zM15,26H16V27H15zM16,26H17V27H16zM17,26H18V27H17zM18,26H19V27H18zM22,26H23V27H22zM24,26H25V27H24zM25,26H26V27H25zM29,26H30V27H29zM31,26H32V27H31zM32,26H33V27H32zM1,27H2V28H1zM2,27H3V28H2zM3,27H4V28H3zM4,27H5V28H4zM5,27H6V28H5zM6,27H7V28H6zM7,27H8V28H7zM9,27H10V28H9zM10,27H11V28H10zM11,27H12V28H11zM12,27H13V28H12zM15,27H16V28H15zM16,27H17V28H16zM17,27H18V28H17zM18,27H19V28H18zM20,27H21V28H20zM22,27H23V28H22zM23,27H24V28H23zM24,27H25V28H24zM25,27H26V28H25zM27,27H28V28H27zM29,27H30V28H29zM31,27H32V28H31zM32,27H33V28H32zM1,28H2V29H1zM7,28H8V29H7zM9,28H10V29H9zM13,28H14V29H13zM17,28H18V29H17zM18,28H19V29H18zM19,28H20V29H19zM23,28H24V29H23zM24,28H25V29H24zM25,28H26V29H25zM29,28H30V29H29zM30,28H31V29H30zM31,28H32V29H31zM32,28H33V29H32zM1,29H2V30H1zM3,29H4V30H3zM4,29H5V30H4zM5,29H6V30H5zM7,29H8V30H7zM9,29H10V30H9zM11,29H12V30H11zM15,29H16V30H15zM17,29H18V30H17zM18,29H19V30H18zM21,29H22V30H21zM24,29H25V30H24zM25,29H26V30H25zM26,29H27V30H26zM27,29H28V30H27zM28,29H29V30H28zM29,29H30V30H29zM32,29H33V30H32zM1,30H2V31H1zM3,30H4V31H3zM4,30H5V31H4zM5,30H6V31H5zM7,30H8V31H7zM9,30H10V31H9zM13,30H14V31H13zM14,30H15V31H14zM17,30H18V31H17zM18,30H19V31H18zM19,30H20V31H19zM20,30H21V31H20zM21,30H22V31H21zM23,30H24V31H23zM24,30H25V31H24zM25,30H26V31H25zM26,30H27V31H26zM28,30H29V31H28zM32,30H33V31H32zM33,30H34V31H33zM1,31H2V32H1zM3,31H4V32H3zM4,31H5V32H4zM5,31H6V32H5zM7,31H8V32H7zM10,31H11V32H10zM14,31H15V32H14zM15,31H16V32H15zM16,31H17V32H16zM18,31H19V32H18zM20,31H21V32H20zM21,31H22V32H21zM22,31H23V32H22zM24,31H25V32H24zM25,31H26V32H25zM28,31H29V32H28zM29,31H30V32H29zM31,31H32V32H31zM32,31H33V32H32zM33,31H34V32H33zM1,32H2V33H1zM7,32H8V33H7zM10,32H11V33H10zM12,32H13V33H12zM13,32H14V33H13zM14,32H15V33H14zM19,32H20V33H19zM23,32H24V33H23zM27,32H28V33H27zM28,32H29V33H28zM29,32H30V33H29zM30,32H31V33H30zM31,32H32V33H31zM32,32H33V33H32zM33,32H34V33H33zM1,33H2V34H1zM2,33H3V34H2zM3,33H4V34H3zM4,33H5V34H4zM5,33H6V34H5zM6,33H7V34H6zM7,33H8V34H7zM9,33H10V34H9zM11,33H12V34H11zM12,33H13V34H12zM13,33H14V34H13zM15,33H16V34H15zM16,33H17V34H16zM17,33H18V34H17zM18,33H19V34H18zM21,33H22V34H21zM24,33H25V34H24zM25,33H26V34H25zM26,33H27V34H26zM28,33H29V34H28zM29,33H30V34H29z" fill="#000000" fill-opacity="1" fill-rule="nonzero" stroke="none"/></svg></div><div class="acoes"><a class="btn" href="index.html">Instalar o app</a></div></section>
-<section class="faixa"><div class="w">
-<h2>Embarque nesse trem</h2>
-<div class="acoes"><a class="btn" href="index.html">Pedir agora</a><a class="btn o" href="loja.html">Vender no app</a><a class="btn o" href="entregador.html">Fazer entregas</a></div>
-</div></section>
-</main>
-<a class="btn zap" href="https://wa.me/5537991580171?text=Ol%C3%A1!%20Quero%20saber%20sobre%20o%20Trem%20de%20Tudo" target="_blank" rel="noopener">WhatsApp</a>
-
-<footer><div class="w"><a class="logo" href="#topo"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo"></a><p>Tem de tudo quanto é trem, UAI! Nova Serrana, MG</p><p><a href="https://wa.me/5537991580171">WhatsApp (37) 99158-0171</a><br><a href="mailto:apptremdetudo@gmail.com">apptremdetudo@gmail.com</a><br><a href="termos.html">Termos de uso e privacidade</a></p></div></footer>
-
-<script>
-const abas=document.querySelectorAll('[role=tab]'),paineis=document.querySelectorAll('.painel');
-abas.forEach(b=>b.onclick=()=>{
-  abas.forEach(x=>x.setAttribute('aria-selected',x===b));
-  paineis.forEach((p,i)=>p.hidden=i!=b.dataset.p);
-});
-document.getElementById('tema').onclick=()=>{
-  const r=document.documentElement;
-  const escuro=r.dataset.tema?r.dataset.tema==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-  r.dataset.tema=escuro?'light':'dark';
-};
-const API='https://tremdetudo.maxsynksistemas.workers.dev';
-const pega=r=>fetch(API+r).then(x=>x.ok?x.json():Promise.reject());
-const el=(t,x)=>Object.assign(document.createElement(t),{textContent:x||''});
-pega('/api/lojas').then(d=>{
-  (d.lojas||[]).forEach(l=>{
-    const c=el('div');c.className='plano';
-    if(l.logo){const i=el('img');i.alt='';i.width=i.height=64;i.style.cssText='border-radius:12px;object-fit:cover';
-      i.src=/^https?:|^data:/.test(l.logo)?l.logo:API+(l.logo.startsWith('/')?'':'/fotos/')+l.logo;i.onerror=()=>i.remove();c.append(i);}
-    c.append(el('h3',l.nome),el('p',[l.categoria,l.bairro].filter(Boolean).join(', ')),el('b',l.aberta?'Aberta agora':'Fechada'));
-    lojas.querySelector('.grade').append(c);lojas.hidden=false;
-  });
-}).catch(()=>{});
-pega('/api/planos').then(d=>{
-  document.querySelectorAll('#planos .plano').forEach(c=>{
-    const p=(d.pacotes||[]).find(x=>x.nome===c.querySelector('h3').textContent);
-    if(p&&p.valor_centavos>0)c.querySelector('strong').textContent=(p.valor_centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  });
-}).catch(()=>{});
-// Telas reais: suba as imagens com estes nomes na mesma pasta
-['tela-cliente.png','tela-loja.png','tela-entregador.png'].forEach(n=>{
-  const i=new Image();i.alt='Tela do app';
-  i.onload=()=>{telas.hidden=false;telas.querySelector('div').append(i)};i.src=n;
-});
-// Depoimentos reais e autorizados: ['Texto','Nome']
-const DEPOIMENTOS=[];
-DEPOIMENTOS.forEach(([t,n])=>{
-  depo.hidden=false;const d=document.createElement('div');d.className='item';
-  d.append(Object.assign(document.createElement('p'),{textContent:t}),Object.assign(document.createElement('b'),{textContent:n}));
-  depo.querySelector('div').append(d);
-});
-</script>
+  <header class="top"><div class="wrap nav">
+    <a class="brand" href="#inicio" aria-label="Trem de Tudo, início"><img src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo"></a>
+    <nav class="links" aria-label="Navegação principal"><a href="#como-funciona">Como funciona</a><a href="#vantagens">Vantagens</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
+    <div class="nav-actions"><button class="theme" id="tema" type="button" aria-label="Alternar tema"><i class="fa-solid fa-circle-half-stroke"></i></button><a class="btn" href="index.html">Abrir o app <i class="fa-solid fa-arrow-right"></i></a></div>
+  </div></header>
+  <main>
+    <section class="hero" id="inicio"><div class="wrap hero-grid">
+      <div class="hero-copy"><span class="eyebrow"><i class="fa-solid fa-location-dot"></i> Nova Serrana, MG</span><h1>O seu bairro tem de tudo. <em>Encontre mais fácil.</em></h1><p class="lead">Lojas, serviços e entregas locais em um só lugar. Peça pelo app, acompanhe seu pedido e fortaleça quem trabalha perto de você.</p><div class="hero-actions"><a class="btn" href="index.html">Encontrar no meu bairro <i class="fa-solid fa-arrow-right"></i></a><a class="btn outline" href="loja.html">Quero vender no app</a></div><p class="fine">Para clientes, comerciantes e entregadores da região.</p></div>
+      <div class="visual" aria-label="Prévia ilustrativa do aplicativo"><div class="visual-glow"></div><div class="phone"><div class="phone-top"><img src="splash_trem_de_tudo-v6.svg" alt=""><div><b>Trem de Tudo</b><span>Seu bairro, pertinho</span></div></div><div class="app-search"><i class="fa-solid fa-magnifying-glass"></i> O que você procura?</div><div class="app-label">Explore por categoria</div><div class="app-cats"><div class="app-cat"><i class="fa-solid fa-basket-shopping"></i>Mercado</div><div class="app-cat"><i class="fa-solid fa-burger"></i>Comida</div><div class="app-cat"><i class="fa-solid fa-scissors"></i>Serviços</div><div class="app-cat"><i class="fa-solid fa-paw"></i>Pet</div></div><div class="app-label">Perto de você</div><div class="app-card"><div class="shopmark"><i class="fa-solid fa-store"></i></div><div><b>Comércio do seu bairro</b><span>Produtos, serviços e novidades</span></div></div><div class="app-card"><div class="shopmark"><i class="fa-solid fa-motorcycle"></i></div><div><b>Entrega acompanhada</b><span>Veja o andamento no app</span></div></div></div><div class="float-note"><i class="fa-solid fa-heart"></i><div>Feito para a comunidade<small>Valor circulando no bairro</small></div></div></div>
+    </div></section>
+    <div class="trust"><div class="wrap trust-row"><div class="trust-item"><i class="fa-solid fa-shop"></i> Comércio e serviços locais</div><div class="trust-item"><i class="fa-solid fa-bag-shopping"></i> Pedido pelo celular</div><div class="trust-item"><i class="fa-solid fa-truck-fast"></i> Entrega do bairro</div></div></div>
+    <section id="como-funciona"><div class="wrap"><div class="section-head"><div class="kicker">Um app, três jeitos de participar</div><h2>Todo mundo embarca junto.</h2><p>O Trem de Tudo aproxima quem procura, quem vende e quem entrega na própria região.</p></div><div class="steps">
+      <article class="step"><div class="step-no">01 · Cliente</div><div class="step-icon"><i class="fa-solid fa-bag-shopping"></i></div><h3>Peça com praticidade</h3><p>Escolha um comércio ou serviço, faça seu pedido e acompanhe as atualizações pelo aplicativo.</p><a class="fine" href="index.html">Explorar o app <i class="fa-solid fa-arrow-right"></i></a></article>
+      <article class="step"><div class="step-no">02 · Comércio</div><div class="step-icon"><i class="fa-solid fa-store"></i></div><h3>Mostre o que você faz</h3><p>Cadastre sua loja ou serviço, organize sua vitrine e receba pedidos em um painel próprio.</p><a class="fine" href="loja.html">Conhecer o painel <i class="fa-solid fa-arrow-right"></i></a></article>
+      <article class="step"><div class="step-no">03 · Entrega</div><div class="step-icon"><i class="fa-solid fa-motorcycle"></i></div><h3>Faça entregas por perto</h3><p>Cadastre-se para receber corridas disponíveis na região e acompanhe seus repasses.</p><a class="fine" href="entregador.html">Quero entregar <i class="fa-solid fa-arrow-right"></i></a></article>
+    </div></div></section>
+    <section class="benefits" id="vantagens"><div class="wrap"><div class="section-head"><div class="kicker">Mais perto, mais simples</div><h2>O bairro em movimento.</h2><p>Uma experiência pensada para aproximar pessoas e negócios locais.</p></div><div class="benefit-grid">
+      <article class="benefit"><i class="fa-solid fa-location-dot"></i><h3>Feito na região</h3><p>Encontre opções locais e ajude a movimentar a economia perto de casa.</p></article><article class="benefit"><i class="fa-solid fa-mobile-screen-button"></i><h3>Fácil de acompanhar</h3><p>Veja o status do pedido e receba avisos importantes no app.</p></article><article class="benefit"><i class="fa-solid fa-wallet"></i><h3>Pagamento explicado</h3><p>Confira as formas de pagamento aceitas por cada loja antes de pedir.</p></article><article class="benefit"><i class="fa-solid fa-people-group"></i><h3>Mais oportunidades</h3><p>Lojas ganham vitrine digital e entregadores encontram corridas locais.</p></article>
+    </div></div></section>
+    <section id="planos"><div class="wrap"><div class="section-head"><div class="kicker">Para quem vende</div><h2>Comece com espaço para crescer.</h2><p>Cadastro gratuito, 30 dias de teste e planos mensais sem comissão por venda.</p></div><div class="plans">
+      <article class="plan"><h3>Vitrine</h3><div class="audience">Para apresentar seus produtos no app.</div><div class="price" data-plano="vitrine">R$ 49,90 <small>/ mês</small></div><ul><li><i class="fa-solid fa-check"></i>Até 10 produtos ativos</li><li><i class="fa-solid fa-check"></i>Entrega com parceiro do app</li><li><i class="fa-solid fa-check"></i>Sem comissão por venda</li></ul><a class="btn outline" href="loja.html">Cadastrar minha loja</a></article>
+      <article class="plan featured"><span class="plan-badge">Mais recursos</span><h3>Loja Cheia</h3><div class="audience">Para catálogo maior e entrega própria.</div><div class="price" data-plano="cheia">R$ 69,90 <small>/ mês</small></div><ul><li><i class="fa-solid fa-check"></i>Até 25 produtos ativos</li><li><i class="fa-solid fa-check"></i>1 entregador vinculado</li><li><i class="fa-solid fa-check"></i>Sem comissão por venda</li></ul><a class="btn" href="loja.html">Quero vender</a></article>
+      <article class="plan"><h3>Shopping VIP</h3><div class="audience">Para ampliar sua presença na plataforma.</div><div class="price" data-plano="vip">R$ 79,90 <small>/ mês</small></div><ul><li><i class="fa-solid fa-check"></i>Produtos e entregadores ilimitados</li><li><i class="fa-solid fa-check"></i>Destaque na plataforma</li><li><i class="fa-solid fa-check"></i>Sem comissão por venda</li></ul><a class="btn outline" href="loja.html">Ver planos no app</a></article>
+    </div><p class="plans-note">Profissionais de serviços também têm planos próprios. O valor vigente aparece no cadastro.</p></div></section>
+    <section class="stores" id="lojas" hidden><div class="wrap"><div class="section-head"><div class="kicker">Na plataforma</div><h2>Negócios que estão no Trem.</h2><p>Veja algumas lojas disponíveis na sua região.</p></div><div class="store-grid" aria-live="polite"></div></div></section>
+    <section id="duvidas"><div class="wrap"><div class="section-head faq"><div class="kicker">Dúvidas comuns</div><h2>Antes de embarcar.</h2></div><div class="faq">
+      <details><summary>O cadastro é pago?</summary><p>Não. O cadastro é gratuito. Para comerciantes, os planos pagos começam depois do período de teste.</p></details>
+      <details><summary>O Trem de Tudo cobra comissão por venda?</summary><p>Os planos de loja são cobrados por mensalidade e não por comissão sobre as vendas.</p></details>
+      <details><summary>Como posso pagar um pedido?</summary><p>As formas disponíveis são mostradas pela loja no pedido. Podem incluir Pix, link de pagamento ou dinheiro.</p></details>
+      <details><summary>Quem faz a entrega?</summary><p>A própria loja ou um entregador parceiro, conforme a opção disponível para aquele pedido.</p></details>
+      <details><summary>Posso fazer entrega de bicicleta?</summary><p>Sim. O cadastro de entregador aceita bicicleta; os dados necessários aparecem no formulário.</p></details>
+      <details><summary>Onde o Trem de Tudo atende?</summary><p>A plataforma é de Nova Serrana, MG. As opções exibidas dependem das lojas e entregadores disponíveis em cada bairro.</p></details>
+    </div></div></section>
+    <section class="final"><div class="wrap final-box"><div><h2>Tem de tudo quanto é trem, uai.</h2><p>Encontre o que precisa e fortaleça o comércio do seu bairro.</p></div><a class="btn" href="index.html">Abrir o Trem de Tudo <i class="fa-solid fa-arrow-right"></i></a></div></section>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><a class="brand footer-brand" href="#inicio"><img src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo"></a><span>Nova Serrana, Minas Gerais</span><nav class="footer-links"><a href="termos.html">Termos e privacidade</a><a href="mailto:apptremdetudo@gmail.com">E-mail</a><a href="https://wa.me/5537991580171" target="_blank" rel="noopener">WhatsApp</a></nav></div></footer>
+  <script>
+    (function(){
+      var API='https://tremdetudo.maxsynksistemas.workers.dev';
+      var root=document.documentElement,tema=document.getElementById('tema');
+      try{var salvo=localStorage.getItem('sobre-tema');if(salvo==='dark'||salvo==='light')root.dataset.tema=salvo;}catch(_){}
+      tema.addEventListener('click',function(){root.dataset.tema=root.dataset.tema==='dark'?'light':'dark';try{localStorage.setItem('sobre-tema',root.dataset.tema);}catch(_){}});
+      fetch(API+'/api/planos',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(d){
+        (d.pacotes||[]).forEach(function(p){var el=document.querySelector('[data-plano="'+String(p.id).replace(/[^a-z0-9_-]/gi,'')+'"]');if(el&&Number(p.valor_centavos)>0)el.innerHTML=(Number(p.valor_centavos)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' <small>/ mês</small>';});
+      }).catch(function(){});
+      fetch(API+'/api/lojas',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error();return r.json();}).then(function(d){
+        var lista=(d.lojas||[]).slice(0,8),sec=document.getElementById('lojas'),grid=sec.querySelector('.store-grid');if(!lista.length)return;
+        lista.forEach(function(l){var card=document.createElement('article');card.className='store-card';var logo=document.createElement('span');logo.className='store-logo';if(l.logo){var img=document.createElement('img');img.alt='';img.loading='lazy';img.src=/^(https?:|data:)/i.test(l.logo)?l.logo:API+(String(l.logo).charAt(0)==='/'?'':'/fotos/')+l.logo;img.onerror=function(){img.remove();logo.innerHTML='<i class="fa-solid fa-store"></i>';};logo.appendChild(img);}else logo.innerHTML='<i class="fa-solid fa-store"></i>';var info=document.createElement('div'),name=document.createElement('b'),meta=document.createElement('span');name.textContent=l.nome||'Loja local';meta.textContent=[l.categoria,l.bairro].filter(Boolean).join(' · ')||'No Trem de Tudo';info.append(name,meta);card.append(logo,info);grid.appendChild(card);});sec.hidden=false;
+      }).catch(function(){});
+    })();
+  </script>
 </body>
 </html>
