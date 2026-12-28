@@ -37,7 +37,7 @@ self.addEventListener('push', (event) => {
       actions: [{ action: 'abrir', title: 'Ver agora' }],
       timestamp: Date.now(),
       vibrate: [120, 60, 120],
-      requireInteraction: false,
+      requireInteraction: d.requireInteraction === true,
       tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
       renotify: true, data: { url: String(d.url || './index.html'), image: img }
     };

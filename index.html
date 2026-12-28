@@ -1877,11 +1877,12 @@ function cartaoPedido(o) {
   var avisoEntrega=o.aviso_entrega;
   var avisoEntregaHtml=avisoEntrega?'<div class="notice aviso-atraso-cliente"><i class="fa-solid fa-triangle-exclamation"></i><div><b>'+(avisoEntrega.categoria==='corrida_devolvida'?'Atraso na entrega':'Atualização da entrega')+'</b><div class="small">'+(avisoEntrega.categoria==='corrida_devolvida'?'O entregador teve um imprevisto. A corrida voltou para a fila e estamos procurando outro entregador. ':'O entregador avisou: ')+esc(avisoEntrega.descricao||'')+'</div><div class="xs">Aviso registrado em '+esc(horaPedidoLocal(avisoEntrega.criado_em))+'</div></div></div>':'';
   var trocoHtml=o.pagamento==='Dinheiro'&&['Novo Pedido','Em Preparo','Saiu para Entrega'].includes(o.status)?'<div class="notice aviso-troco-cliente"><i class="fa-solid fa-money-bill-wave"></i><div><b>'+(o.troco_para_centavos?'Troco solicitado: '+brl(o.troco_para_centavos/100):'Nenhum troco solicitado')+'</b><button class="btn btn-soft btn-xs" style="margin-top:6px" onclick="atualizarTrocoCliente('+o.id+')">Alterar valor de troco</button></div></div>':'';
-  var itens = (o.itens || []).map(function (i) {
-    var troca=(o.trocas_pendentes||[]).find(function(t){return Number(t.pedido_item_id)===Number(i.id)});
-    return '<div class="row between small"><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + '</span>' +
-      '<span class="muted">' + brl(((i.preco_centavos || 0) / 100) * (i.qty || 1)) + '</span></div>';
-  }).join('');
+   var itens = (o.itens || []).map(function (i) {
+     var resposta=(o.trocas_respondidas||[]).find(function(t){return t.resposta==='trocar'&&Number(t.pedido_item_id)===Number(i.id)});
+     return '<div class="row between small"'+(resposta?' style="margin:3px 0;padding:7px 9px;border-left:4px solid #00a94f;border-radius:7px;background:#e6f9ee"':'')+'><span>' + (i.qty || 1) + 'x ' + esc(i.nome || '') + (resposta?' <b style="color:#087b3b">· TROCA ACEITA</b>':'') + '</span>' +
+       '<span class="muted">' + brl(((i.preco_centavos || 0) / 100) * (i.qty || 1)) + '</span></div>';
+   }).join('');
+   var removidos=(o.trocas_respondidas||[]).filter(function(t){return t.resposta==='remover'}).map(function(t){return '<div class="notice" style="margin-top:7px;border:2px solid #00a94f;background:#e6f9ee;color:#075b2d"><i class="fa-solid fa-circle-check"></i><div><b style="font-size:15px">REMOVER ITEM</b><div class="small">Pedido do cliente: remover somente '+esc(t.item_nome||'o item em falta')+'.</div></div></div>';}).join('');
   var trocas=(o.trocas_pendentes||[]).map(function(t){return '<div class="notice" style="margin-top:8px"><i class="fa-solid fa-arrow-right-arrow-left"></i><div><b>Item em falta</b><div class="small">Trocar por '+esc(t.nome_substituto)+' pelo mesmo valor ou remover só este item?</div><div class="row" style="margin-top:7px"><button class="btn btn-primary btn-xs" onclick="responderTrocaPedido('+o.id+','+t.id+',\'trocar\')">Trocar por '+esc(t.nome_substituto)+'</button><button class="btn btn-ghost btn-xs" onclick="responderTrocaPedido('+o.id+','+t.id+',\'remover\')">Remover item</button></div></div></div>';}).join('');
   return '<div class="card ' + (fim ? 'fim' : '') + '">' +
     '<div class="row between"><b>' + esc(o.loja_nome || 'Loja') + ' <span class="muted small" style="font-weight:500">#' + o.id + '</span></b>' +
@@ -1889,7 +1890,7 @@ function cartaoPedido(o) {
     avisoEntregaHtml +
     trocoHtml +
     (itens ? '<div style="margin-top:8px">' + itens + '</div>' : '<p class="small muted" style="margin-top:6px">' + esc(o.itens_texto || '') + '</p>') +
-    trocas +
+     trocas + removidos +
     '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' +
       esc(o.entrega === 'retirada' ? 'Retirada na loja' : (o.endereco || '')) + '</p>' +
     '<div class="track">' + ORDER_FLOW.map(function (_, i) { return '<i class="' + (i <= idx ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
