@@ -61,6 +61,7 @@
 .auth-tabs button{flex:1;border:0;border-radius:11px;padding:11px 8px;font-weight:700;font-size:15px;background:transparent;color:inherit;cursor:pointer;font-family:inherit}
 .auth-tabs button.on{background:var(--brand);color:var(--on-brand,#fff)}
 .auth-logo{display:block;margin:0 auto 2px;width:min(210px,60vw);height:60px;object-fit:contain}
+.auth-brand{display:flex;flex-direction:column;align-items:center;width:min(210px,60vw);margin:0 auto 8px}.auth-brand .auth-logo{width:100%;margin:0}.auth-brand .brand-sub-v6.frase{margin-top:-2px}
 .pw-wrap{position:relative}.pw-wrap .field{padding-right:52px!important}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}
 .ac-av{width:132px;height:132px;border-radius:50%;margin:2px auto 0;display:grid;place-items:center;background:var(--brand-soft);overflow:hidden;border:4px solid var(--brand);font-size:82px;line-height:1;flex:none}
@@ -1007,7 +1008,7 @@ function renderAuth() {
   }
   $('auth-body').innerHTML =
     '<div class="auth-form-content">' +
-    '<img class="auth-logo brand-logo-v6" src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo">' +
+    '<span class="auth-brand"><img class="auth-logo brand-logo-v6" src="splash_trem_de_tudo-v6-claro.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>' +
     '<div class="auth-tabs" role="tablist"><button type="button" role="tab" class="' + (entrar ? 'on' : '') + '" onclick="setAuthModo(\'login\')">Entrar</button><button type="button" role="tab" class="' + (entrar ? '' : 'on') + '" onclick="setAuthModo(\'cadastro\')">Criar conta</button></div>' +
     '<div class="auth-intro"><h2>' + (entrar ? 'Que bom ter você por aqui' : 'Crie sua conta') + '</h2><p class="small muted">' + (entrar ? 'Entre para acompanhar pedidos e aproveitar ofertas do seu bairro.' : 'Cadastre seus dados para pedir nas lojas de Nova Serrana.') + '</p></div>' + cad +
     '<div><label class="label" for="a-wa">WhatsApp</label><input id="a-wa" class="field" inputmode="numeric" placeholder="DDD + numero" autocomplete="tel" enterkeyhint="next"></div>' +
@@ -1458,7 +1459,7 @@ function abrirSolicitarAcesso() {
       '</select></div>' +
     '<div><label class="label" for="sa-tipo">Atividade da loja *</label><select class="field" id="sa-tipo" onchange="saCarregarPlanos()"><option value="pedido">Catálogo de produtos e pedidos</option><option value="agenda">Agenda de serviços</option></select></div>' +
     '<div><label class="label" for="sa-plano">Plano *</label><select class="field" id="sa-plano" onchange="saAtualizarPlano()"></select></div>' +
-    '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b id="sa-plano-nome"></b><div id="sa-plano-preco" class="small"></div><div id="sa-plano-desc" class="xs"></div><div class="xs">Teste grátis de 30 dias. Sem comissão por venda, apenas mensalidade.</div></div></div>' +
+    '<div class="notice"><i class="fa-solid fa-circle-info"></i><div><b id="sa-plano-nome"></b><div id="sa-plano-preco" class="small"></div><div id="sa-plano-desc" class="xs"></div><div class="xs">Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado; o preço regular será informado antes da contratação ou renovação.</div></div></div>' +
     '<div><label class="label" for="sa-senha">Crie uma senha (mínimo 6 caracteres) *</label><input class="field" id="sa-senha" type="password" minlength="6" autocomplete="new-password"></div>' +
     '<div><label class="label" for="sa-senha2">Confirme a senha *</label><input class="field" id="sa-senha2" type="password" minlength="6" autocomplete="new-password"></div>' +
     '<button class="btn btn-primary btn-block" id="sa-enviar" onclick="enviarSolicitacao()"><i class="fa-solid fa-paper-plane"></i> Cadastrar minha loja</button>' +

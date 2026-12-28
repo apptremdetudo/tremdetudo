@@ -59,11 +59,11 @@
       h += '<div class="card stack"><b>Registrar pagamento / liberar loja</b>' +
         '<select id="fx-loja" class="field" onchange="fxPacotes()">' + optLojas() + '</select>' +
         '<select id="fx-pac" class="field"></select>' +
-        '<div class="row"><input id="fx-meses" class="field" type="number" min="1" max="12" value="1" placeholder="Meses"><input id="fx-valor" class="field" inputmode="decimal" placeholder="Valor (vazio = tabela)"></div>' +
+        '<div class="row"><input id="fx-meses" class="field" type="number" min="1" max="12" value="1" placeholder="Meses"><input id="fx-valor" class="field" inputmode="decimal" placeholder="Valor (vazio = preço vigente)"></div>' +
         '<input id="fx-obs" class="field" placeholder="Observação (ex: Pix recebido)">' +
         '<button class="btn btn-primary btn-block" onclick="fxPagar()">Ativar pacote</button>' +
         '<div class="row"><input id="fx-dias" class="field" type="number" min="1" max="60" value="30" placeholder="Dias de teste"><button class="btn btn-soft btn-xs" onclick="fxTeste()">Dar teste</button></div><div class="xs muted">O gestor escolhe quantos dias de teste conceder à loja selecionada acima.</div></div>';
-      h += '<div class="card stack"><b>Valores e o que cada pacote oferece (R$/mês)</b>' + Object.keys(PAC).map(function (k) {
+      h += '<div class="card stack"><b>Valores regulares de referência (R$/mês)</b><div class="xs muted">O preço promocional de lançamento é aplicado enquanto a oferta estiver ativa. A tabela abaixo guarda os valores regulares.</div>' + Object.keys(PAC).map(function (k) {
         return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><label class="grow small" for="pr-' + k + '"><b>' + PAC[k] + '</b></label><input id="pr-' + k + '" class="field" style="max-width:120px" inputmode="decimal" value="' + ((pr[k] || 0) / 100).toFixed(2).replace('.', ',') + '"></div><div class="xs muted">' + PAC_DESC[k] + '</div><div class="xs muted">Cobrança mensal de referência; o campo de ativação permite registrar um valor diferente para negociar uma condição específica.</div></div>'; }).join('') +
         '<button class="btn btn-primary btn-block" onclick="fxPrecos()">Salvar valores</button></div>';
       h += '<div class="card"><b>Últimos pagamentos</b>' + ((f.ultimas || []).length ? f.ultimas.map(function (m) {

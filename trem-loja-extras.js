@@ -57,7 +57,7 @@
   /* ---- bloqueio / escolha de pacote ---- */
   window.lxPacotes = function (travado) {
     if (!info) return;
-    var o = overlay('<h2 class="h2">' + (travado ? 'Seu teste acabou' : 'Escolha seu pacote') + '</h2><p class="small muted">Sem comissão por venda. O pagamento é somente a mensalidade do plano.</p>' +
+    var o = overlay('<h2 class="h2">' + (travado ? 'Seu teste acabou' : 'Escolha seu pacote') + '</h2><p class="small muted">Sem comissão por venda. O pagamento é somente a mensalidade do plano.</p><p class="xs muted">Preço promocional de lançamento por tempo limitado. O preço regular será informado antes da contratação ou renovação.</p>' +
       info.pacotes.map(function (p) { return '<div class="lx-pac"><div class="grow"><b>' + esc(p.nome) + '</b><div class="xs muted">' + R(p.valor_centavos) + ' / mês</div><div class="xs" style="margin-top:5px">' + esc(DETALHES[p.id] || '') + '</div></div><button class="btn btn-primary btn-xs" onclick="lxQuero(\'' + p.id + '\',this)">Quero este</button></div>'; }).join('') +
       (travado ? '<button class="btn btn-soft btn-block" style="margin-top:12px" onclick="lxMensagens()">Falar com o gestor</button>' : ''), !travado);
     if (travado) o.dataset.trava = '1';

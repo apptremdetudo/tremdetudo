@@ -2,9 +2,9 @@
 (function(){
   'use strict';
   var DESC={
-    vitrine:'Até 10 produtos ativos. Sem entregador vinculado; utilize entregadores parceiros do Trem de Tudo. Teste grátis de 30 dias. Sem comissão por venda: apenas mensalidade.',
-    cheia:'Até 25 produtos ativos e 1 entregador vinculado. Teste grátis de 30 dias. Sem comissão por venda: apenas mensalidade.',
-    vip:'Produtos e entregadores ilimitados, com destaque VIP na plataforma. Teste grátis de 30 dias. Sem comissão por venda: apenas mensalidade.',
+    vitrine:'Até 10 produtos ativos. Sem entregador vinculado; utilize entregadores parceiros do Trem de Tudo. Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado.',
+    cheia:'Até 25 produtos ativos e 1 entregador vinculado. Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado.',
+    vip:'Produtos e entregadores ilimitados, com destaque VIP na plataforma. Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado.',
     prof:'Até 5 serviços publicados. Consulte o valor mensal exibido.',
     destaque_serv:'Serviços ilimitados com destaque na vitrine de serviços. Consulte o valor mensal exibido.'
   };
@@ -16,7 +16,7 @@
     if(descBox&&sel)descBox.textContent=DESC[sel.value]||'';
     if(!pacoteData.length){if(sel)sel.addEventListener('change',function(){var d=document.getElementById('c-pacote-descricao');if(d)d.textContent=DESC[this.value]||'';});}
     var select=document.getElementById('c-pacote'),tipo=document.getElementById('c-tipo'),hint=document.getElementById('c-pacote-hint');
-    if(hint)hint.textContent='Teste grátis de 30 dias. Sem comissão por venda: apenas mensalidade.';
+    if(hint)hint.textContent='Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado; o preço regular será informado antes da contratação ou renovação.';
     if(!select||!pacoteData.length)return;
     var grupo=tipo&&tipo.value==='agenda'?'agenda':'pedido';
     var aceitos=pacoteData.filter(function(p){return p.tipo===grupo;});
@@ -37,7 +37,7 @@
     if(!window.api||!api.on())return;
     api.ir('/api/planos',{semToken:true}).then(function(d){pacoteData=d.pacotes||[];updateCadastro();}).catch(function(){
       // Keep safe preset labels/descriptions visible in localhost/offline demo.
-      pacoteData=[{id:'vitrine',tipo:'pedido',nome:'Vitrine',valor_centavos:4990},{id:'cheia',tipo:'pedido',nome:'Loja Cheia',valor_centavos:6990},{id:'vip',tipo:'pedido',nome:'Shopping VIP',valor_centavos:7990},{id:'prof',tipo:'agenda',nome:'Profissional',valor_centavos:0},{id:'destaque_serv',tipo:'agenda',nome:'Destaque',valor_centavos:0}];
+      pacoteData=[{id:'vitrine',tipo:'pedido',nome:'Vitrine',valor_centavos:3990},{id:'cheia',tipo:'pedido',nome:'Loja Cheia',valor_centavos:5990},{id:'vip',tipo:'pedido',nome:'Shopping VIP',valor_centavos:7990},{id:'prof',tipo:'agenda',nome:'Profissional',valor_centavos:1990},{id:'destaque_serv',tipo:'agenda',nome:'Destaque',valor_centavos:2990}];
       updateCadastro();
     });
   });
