@@ -46,6 +46,17 @@
     return limite(api.pushInscrever({ app: papel, subscription: sub.toJSON(), eventos: eventos }), 10000, 'O servidor demorou para salvar esta inscrição.');
   }
 
+  /* Se as chaves VAPID mudaram, a inscrição antiga não serve mais: descarta. */
+  async function conferirChave(sub) {
+    if (!sub) return null;
+    var pub = await limite(api.pushChavePublica(), 10000, 'O servidor não respondeu ao consultar a chave Push.');
+    var atual = sub.options && sub.options.applicationServerKey;
+    if (!pub || !pub.chave_publica || !atual) return sub;
+    if (new Uint8Array(atual).join() === b64Bytes(pub.chave_publica).join()) return sub;
+    await sub.unsubscribe();
+    return null;
+  }
+
   /* ---------- ativar (com gesto do usuário) ---------- */
   async function ativar() {
     try {
@@ -54,6 +65,7 @@
       if (!temToken()) throw new Error('Entre na sua conta para ativar os avisos.');
       var reg = await limite(regAtual(), 14000, 'O serviço de notificações não respondeu. Atualize a página e tente de novo.');
       var sub = await limite(reg.pushManager.getSubscription(), 7000, 'Não consegui consultar a inscrição deste aparelho.');
+      sub = await conferirChave(sub);
       if (!sub) {
         var perm = Notification.permission;
         if (perm === 'denied') throw new Error('As notificações estão bloqueadas nas permissões do navegador. Libere-as para este site e tente de novo.');
@@ -99,6 +111,7 @@
       if (Notification.permission !== 'granted') return;
       var reg = await limite(regAtual(), 14000, 'Serviço de notificações não respondeu.');
       var sub = await limite(reg.pushManager.getSubscription(), 7000, 'Sem resposta ao consultar a inscrição.');
+      sub = await conferirChave(sub);
       if (!sub) {
         var pub = await limite(api.pushChavePublica(), 10000, 'Sem chave pública.');
         if (!pub || !pub.chave_publica) return;
