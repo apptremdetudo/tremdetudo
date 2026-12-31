@@ -245,7 +245,21 @@
     testar: function () { return api.pushTeste(); }
   };
 
+  /* cliente: põe o botão "Ativar avisos" dentro de "Sua conta" */
+  function vigiarConta() {
+    var corpo = document.getElementById('conta-body');
+    if (papel !== 'cliente' || !corpo) return;
+    function por() {
+      if (!temToken() || !corpo.firstChild || corpo.querySelector('.tt-push-slot')) return;
+      var slot = document.createElement('div'); slot.className = 'tt-push-slot'; corpo.insertBefore(slot, corpo.firstChild);
+      pintar();
+    }
+    new MutationObserver(por).observe(corpo, { childList: true });
+    por();
+  }
+
   function iniciar() {
+    vigiarConta();
     limparTopo(); garantirSlotLogin(); garantirSlotPainel(); pintar();
     var n = 0, vigia = setInterval(function () {
       limparTopo(); garantirSlotLogin(); garantirSlotPainel(); pintar();
