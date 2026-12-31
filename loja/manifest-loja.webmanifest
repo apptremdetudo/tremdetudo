@@ -1,0 +1,26 @@
+{
+  "name": "Trem de Tudo - Loja",
+  "short_name": "Loja",
+  "description": "Painel da loja Trem de Tudo",
+  "id": "tremdetudo-loja",
+  "start_url": "./loja.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#00C853",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

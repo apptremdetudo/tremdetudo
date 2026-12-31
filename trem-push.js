@@ -35,8 +35,10 @@
     if (!('serviceWorker' in navigator)) throw new Error('Este navegador não suporta notificações Push.');
     if (!window.isSecureContext) throw new Error('Notificações exigem o app aberto por HTTPS. Abra o endereço oficial do Trem de Tudo no navegador.');
     if (window.top !== window.self) throw new Error('O navegador bloqueou notificações nesta prévia incorporada. Abra o app em uma aba própria e tente novamente.');
-    var reg = await limite(navigator.serviceWorker.getRegistration(), 7000, 'O navegador demorou para localizar o serviço de notificações. Atualize a página e tente de novo.');
-    if (!reg) reg = await limite(navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), 10000, 'Não consegui preparar as notificações. Verifique a conexão e tente de novo.');
+    var reg = await limite(navigator.serviceWorker.getRegistration(location.href), 7000, 'O navegador demorou para localizar o serviço de notificações. Atualize a página e tente de novo.');
+    var pasta = new URL('./', location.href).href;
+    if (reg && reg.scope !== pasta) reg = null; /* registro antigo da raiz */
+    if (!reg) reg = await limite(navigator.serviceWorker.register(new URL('sw.js', location.href).href, { updateViaCache: 'none' }), 10000, 'Não consegui preparar as notificações. Verifique a conexão e tente de novo.');
     if (!reg.active) reg = await limite(navigator.serviceWorker.ready, 12000, 'O serviço de notificações ainda não iniciou. Atualize a página e tente de novo.');
     if (!reg || !reg.active) throw new Error('O serviço de notificações não ficou pronto. Atualize a página e tente de novo.');
     return reg;
@@ -192,7 +194,7 @@
   function avisoNoAlto(d) {
     var velho = document.getElementById('tt-aviso'); if (velho) velho.remove();
     var a = document.createElement('a'); a.id = 'tt-aviso';
-    var destino = new URL(d.url || location.href, location.href);
+    var destino = new URL(d.url || location.href, document.baseURI);
     a.href = destino.origin === location.origin ? destino.href : location.href;
     a.setAttribute('role', 'alert');
     a.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30000;width:min(420px,calc(100% - 20px));display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#fff;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.45);text-decoration:none';
@@ -257,6 +259,12 @@
     new MutationObserver(por).observe(corpo, { childList: true });
     por();
   }
+
+  /* desliga o sw antigo da raiz, para não chegar aviso repetido */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) {
+    var raiz = new URL('../', location.href).href;
+    rs.forEach(function (r) { if (r.scope === raiz) r.unregister(); });
+  }).catch(function () {});
 
   function iniciar() {
     vigiarConta();

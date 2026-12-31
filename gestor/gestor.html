@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="light" data-theme="light">
+<head>
+<base href="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#00C853">
+<title>Painel do Gestor | Trem de Tudo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
+<link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
+<script src="api-v3.js"></script>
+<script src="trem-core.js"></script>
+<script src="trem-splash.js"></script>
+<script src="trem-senha.js" defer></script>
+<script>
+/* Auto-reparo: se o trem-core nao carregar (cache corrompido do service worker),
+   limpa cache/registros e recarrega uma unica vez. Sem isso a tela fica em branco. */
+(function () {
+  var MARCA = 'trem-reparo-core';
+  if (typeof window.$ === 'function') { try { sessionStorage.removeItem(MARCA); } catch (_) {} return; }
+  try { if (sessionStorage.getItem(MARCA) === '1') return; sessionStorage.setItem(MARCA, '1'); } catch (_) {}
+  (async function () {
+    try { if ('caches' in window) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (_) {}
+    try { if (navigator.serviceWorker) { var r = await navigator.serviceWorker.getRegistration(location.href); if (r) await r.unregister(); } } catch (_) {}
+    location.reload();
+  })();
+})();
+</script>
+<script>
+function catOutro(select) {
+  if (!select || select.value !== '__outro') return;
+  var nome = (window.prompt('Qual é o tipo de comércio?') || '').trim();
+  if (!nome) { select.value = select.dataset.valorAnterior || ''; return; }
+  var opt = document.createElement('option'); opt.value = nome; opt.textContent = nome;
+  select.add(opt); select.value = nome; select.dataset.valorAnterior = nome;
+}
+document.addEventListener('change', function (ev) {
+  if (ev.target && ev.target.matches('#c-cat, #el-cat') && ev.target.value !== '__outro') ev.target.dataset.valorAnterior = ev.target.value;
+});
+</script>
+<link rel="manifest" href="gestor/manifest-gestor.webmanifest">
+<meta name="theme-color" content="#00C853">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gestor | Trem de Tudo">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>.gestor-apps{overflow-x:auto;padding:4px 0}.bairro-acoes{display:flex;gap:6px;align-items:center}.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}.brand-sub-v6.frase{display:block;width:100%;text-align:center;color:#00C853;font-size:11px;line-height:1.2;white-space:normal;text-transform:none;letter-spacing:.01em;margin-top:-3px}.topbar.brand-grid{grid-template-columns:minmax(0,1fr) auto;align-items:center}.topbar .brand-col-v6{align-items:center}.achado-gestor-card{align-items:flex-start;gap:12px}.achado-gestor-card>img{width:76px;height:76px;object-fit:cover;border-radius:12px;flex:none}.achado-gestor-info{min-width:0;overflow-wrap:anywhere}.achado-gestor-card>.btn{flex:none}@media(max-width:540px){#tab-achados{width:100%;min-width:0}.achado-gestor-card{gap:9px;padding:12px}.achado-gestor-card>img{width:64px;height:64px}.achado-gestor-card>.btn{align-self:flex-start;padding:7px 9px}.achado-gestor-info .small,.achado-gestor-info .xs{overflow-wrap:anywhere}}</style>
+</head>
+<body>
+<script src="trem-instalar.js"></script>
+<script src="trem-push.js" defer></script>
+<script src="trem-sino.js" defer></script>
+
+<div class="app largo" style="padding-bottom:32px">
+
+  <header class="topbar brand-grid" id="topbar">
+    <div class="brand" id="brand"></div>
+    <div class="brand-actions">
+      <button class="iconbtn install-btn hidden" id="btn-instalar-gestor" onclick="__instalarApp()" aria-label="Instalar o Gestor"><i class="fa-solid fa-download"></i></button>
+      <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
+  </header>
+
+  <div class="pad stack">
+
+    <!-- ENTRAR -->
+    <div id="bloco-entrar" class="stack hidden">
+      <div class="card stack">
+        <h2 class="h2">Entrar como gestor</h2>
+        <p class="small muted">Este painel e o seu. So o gestor cadastra lojas, aprova entregadores e cuida do bairro.</p>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next">
+        <input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go">
+        <button class="btn btn-primary btn-block" onclick="entrar()">Entrar</button>
+        <button class="btn btn-ghost btn-block" onclick="abrirPrimeiro()">Sou o primeiro gestor</button>
+      </div>
+
+      <div class="card stack hidden" id="card-primeiro">
+        <h2 class="h2">Criar o primeiro gestor</h2>
+        <p class="small muted">Precisa da chave de instalacao (o segredo <code>SETUP_KEY</code> do Worker). Depois de criado, este cartao some para sempre.</p>
+        <input id="p-chave" class="field" type="password" placeholder="Chave de instalacao (SETUP_KEY)" enterkeyhint="next">
+        <input id="p-nome" class="field" placeholder="Seu nome" enterkeyhint="next">
+        <input id="p-wa" class="field" inputmode="numeric" placeholder="Seu WhatsApp" enterkeyhint="next">
+        <input id="p-senha" class="field" type="password" placeholder="Sua senha (min. 6)" enterkeyhint="go">
+        <button class="btn btn-primary btn-block" onclick="criarPrimeiro()">Criar meu acesso</button>
+        <button class="btn btn-ghost btn-block" onclick="document.getElementById('card-primeiro').classList.add('hidden')">Cancelar</button>
+      </div>
+
+      <div class="notice hidden" id="aviso-vitrine">
+        <i class="fa-solid fa-circle-info"></i>
+        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api-v3.js</code>, o painel mostra dados de exemplo e nao grava nada.</div>
+      </div>
+    </div>
+
+    <!-- PAINEL -->
+    <div id="painel" class="stack hidden">
+
+      <div class="notice erro hidden" id="aviso-erro"><i class="fa-solid fa-triangle-exclamation"></i><div id="aviso-erro-texto"></div></div>
+
+      <div class="row between">
+        <div class="row" style="min-width:0">
+          <span class="avatar" id="av-gestor">G</span>
+          <div style="min-width:0">
+            <div class="xs muted">Gestor do bairro</div>
+            <div class="bold ellipsis" id="nome-gestor">Carregando...</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
+      </div>
+
+      <nav class="row gestor-apps" aria-label="Abrir aplicativo">
+        <a class="btn btn-soft btn-xs" href="index.html"><i class="fa-solid fa-house"></i> Index</a>
+        <a class="btn btn-soft btn-xs" href="loja.html"><i class="fa-solid fa-store"></i> Loja</a>
+        <a class="btn btn-soft btn-xs" href="entregador.html"><i class="fa-solid fa-motorcycle"></i> Entregador</a>
+
+      </nav>
+
+      <div class="kpis quatro" id="kpis"></div>
+
+      <div class="seg wrap" id="tabs">
+        <button data-tab="lojas" onclick="trocarTab('lojas')">Lojas</button>
+        <button data-tab="entregadores" onclick="trocarTab('entregadores')">Entregadores</button>
+        <button data-tab="bairro" onclick="trocarTab('bairro')">Bairro</button>
+        <button data-tab="temas" onclick="trocarTab('temas')">Temas</button>
+        <button data-tab="acessos" onclick="trocarTab('acessos')">Acessos</button>
+        <button data-tab="cupons" onclick="trocarTab('cupons')">Cupons</button>
+        <button type="button" data-tab="achados" aria-controls="tab-achados" onclick="trocarTab('achados')"><i class="fa-solid fa-magnifying-glass-location"></i> Achados e perdidos</button>
+      </div>
+
+      <section id="tab-achados" class="stack hidden" aria-label="Achados e perdidos">
+        <div class="card stack">
+          <h2 class="h2">Publicar item encontrado</h2>
+          <p class="small muted">A publicação aparecerá em Utilidade &gt; Achados e perdidos no app dos clientes.</p>
+          <input type="file" id="achado-foto-input" class="hidden" accept="image/*" onchange="selecionarFotoAchado(event)">
+          <button type="button" class="photo-box" id="achado-foto-preview" style="width:100%;height:180px" onclick="document.getElementById('achado-foto-input').click()"><i class="fa-solid fa-camera"></i><span>Adicionar foto</span></button>
+          <label class="small">O que foi encontrado?<input id="achado-item" class="field" maxlength="120" placeholder="Ex.: molho de chaves com chaveiro vermelho"></label>
+          <label class="small">Onde foi encontrado?<input id="achado-local" class="field" maxlength="180" placeholder="Ex.: Praça da Matriz, perto do ponto de ônibus"></label>
+          <label class="small">Telefone de quem encontrou<input id="achado-telefone" class="field" type="tel" inputmode="tel" maxlength="24" placeholder="(37) 99999-9999"></label>
+          <div class="row"><button class="btn btn-primary grow" onclick="salvarAchado()">Publicar</button><button class="btn btn-ghost" onclick="limparFormAchado()">Limpar</button></div>
+        </div>
+        <div class="stack" id="achados-gestor-lista"><p class="small muted">Suas publicações aparecerão aqui.</p></div>
+      </section>
+
+<!-- ===== INÍCIO: Aba Acessos (HTML) ===== -->
+      <section id="tab-acessos" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Senhas e acesso</h2>
+          <p class="small muted">Envie um código de 15 minutos. A pessoa digita o código no campo Senha e cria uma senha nova. Tente primeiro o e-mail; se não der, use o WhatsApp.</p>
+          <select id="ac-tipo" class="field" onchange="carregarAcessos()">
+            <option value="cliente">Clientes</option>
+            <option value="comerciante">Lojistas</option>
+            <option value="entregador">Entregadores</option>
+          </select>
+          <input id="ac-busca" class="field" placeholder="Buscar por nome, WhatsApp ou loja" enterkeyhint="search" oninput="buscarAcessos()">
+          <div id="ac-lista" class="stack"></div>
+        </div>
+      </section>
+<!-- ===== FIM: Aba Acessos (HTML) ===== -->
+
+<!-- ===== INÍCIO: Aba Cupons (HTML) ===== -->
+      <section id="tab-cupons" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2" id="gc-titulo-form">Novo cupom</h2>
+          <p class="xs muted">O desconto é aplicado no total do pedido e não desconta a taxa de entrega.</p>
+          <input id="gc-codigo" class="field" maxlength="32" placeholder="Código (ex.: TREM10)">
+          <input id="gc-titulo" class="field" maxlength="80" placeholder="Nome do cupom">
+          <input id="gc-desc" class="field" maxlength="240" placeholder="Detalhes e regras">
+          <div class="row"><select id="gc-tipo" class="field"><option value="valor">Desconto em reais</option><option value="percentual">Desconto em %</option></select>
+          <input id="gc-valor" class="field" type="number" min="1" step="0.01" placeholder="Valor / %"></div>
+          <div class="row"><input id="gc-minimo" class="field" type="number" min="0" step="0.01" placeholder="Pedido mínimo (R$)">
+          <input id="gc-limite" class="field" type="number" min="0" step="1" placeholder="Quantidade (0 = sem limite)"></div>
+          <div class="row"><label class="small grow">Início<input id="gc-ini" class="field" type="date"></label><label class="small grow">Válido até<input id="gc-fim" class="field" type="date"></label></div>
+          <select id="gc-loja" class="field"></select>
+          <div class="row"><input id="gc-teto" class="field" type="number" min="0" step="0.01" placeholder="Teto do desconto (R$)">
+          <input id="gc-porcliente" class="field" type="number" min="1" step="1" placeholder="Usos por cliente (1)"></div>
+          <select id="gc-bairro" class="field"></select>
+          <select id="gc-publico" class="field"><option value="todos">Todos os clientes</option><option value="novos">Primeira compra</option></select>
+          <button class="btn btn-primary btn-block" onclick="salvarCupomGestor()">Salvar cupom</button>
+          <button class="btn btn-ghost btn-block" onclick="limparCupomGestor()">Limpar</button>
+        </div>
+        <div id="gc-lista" class="stack"></div>
+      </section>
+<!-- ===== FIM: Aba Cupons (HTML) ===== -->
+
+      <!-- TEMAS -->
+      <section id="tab-temas" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Temas sazonais</h2>
+          <p class="small muted">Toque num tema para ver os enfeites animados, ou peça um novo à IA. Depois toque em Aplicar.</p>
+          <div class="row wrap">
+            <button class="btn btn-soft" onclick="temaSelecionar('natal')">Natal</button><button class="btn btn-soft" onclick="temaSelecionar('anonovo')">Ano Novo</button><button class="btn btn-soft" onclick="temaSelecionar('carnaval')">Carnaval</button><button class="btn btn-soft" onclick="temaSelecionar('pascoa')">Páscoa</button><button class="btn btn-soft" onclick="temaSelecionar('saojoao')">São João</button><button class="btn btn-soft" onclick="temaSelecionar('independencia')">7 de Setembro</button><button class="btn btn-soft" onclick="temaSelecionar('diasdascriancas')">Dia das Crianças</button><button class="btn btn-soft" onclick="temaSelecionar('halloween')">Halloween</button><button class="btn btn-soft" onclick="temaSelecionar('blackfriday')">Black Friday</button>
+          </div>
+          <div class="card stack" id="tema-ai-box">
+            <p class="xs muted">A IA monta os enfeites: guirlanda, luzes que piscam, itens que balançam, o que cai e o canto animado.</p>
+            <label class="small">Descreva o tema<input id="tema-ai-prompt" class="field" placeholder="Ex.: Copa do Mundo, com bolas de futebol e bandeirinhas"></label>
+            <button class="btn btn-soft btn-sm" onclick="temaGerarSugestao()"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar prévia com IA</button>
+            <div id="tema-ai-status" class="xs muted"></div>
+          </div>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <button class="btn btn-primary" onclick="temaAplicarAtual()"><i class="fa-solid fa-check"></i> Aplicar tema selecionado</button>
+            <button class="btn btn-soft" onclick="temaDesfazer()"><i class="fa-solid fa-rotate-left"></i> Desfazer</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOJAS -->
+      <section id="tab-lojas" class="stack">
+        <div class="notice hidden" id="aviso-cadastros-pendentes"><i class="fa-solid fa-bell"></i><div><b>Cadastros de loja aguardando análise</b><div class="xs">Lojas que se cadastraram sozinhas começam inativas. Confira os dados e ative apenas após sua validação.</div></div></div>
+        <div class="row between">
+          <h2 class="h2">Lojas cadastradas</h2>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" onclick="alternarNovaLoja()"><i class="fa-solid fa-plus"></i> Nova Loja</button>
+            <button class="btn btn-soft btn-sm" onclick="exportarLojas()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="btn btn-soft btn-sm" onclick="carregarLojas()"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </div>
+        <input id="f-busca" class="field" placeholder="Buscar por loja, categoria ou bairro" oninput="pintarLojas()" enterkeyhint="search">
+        <div class="filtros" id="filtros"></div>
+        <div class="card" style="padding:0">
+          <div style="overflow-x:auto"><table class="tabela" id="tab-lojas-tabela"></table></div>
+        </div>
+      </section>
+
+      <!-- ENTREGADORES -->
+      <section id="tab-entregadores" class="stack hidden">
+        <div class="card stack">
+          <button class="btn btn-soft row between" id="btn-toggle-cad-ent" aria-expanded="false" onclick="alternarCadastroEntregador()"><span><i class="fa-solid fa-user-plus"></i> Cadastrar entregador</span><i class="fa-solid fa-chevron-down" id="seta-cad-ent"></i></button>
+          <div id="cadastro-entregador-area" class="stack hidden">
+          <p class="small muted">Cadastre o entregador aqui e entregue a senha a ele. O acesso ja nasce aprovado se voce marcar abaixo.</p>
+          <div class="row">
+            <select id="d-bairro" class="field"></select>
+            <select id="d-loja" class="field"></select>
+          </div>
+          <div id="d-form"></div>
+          <div class="choices">
+            <button class="choice on" id="ch-aprovado" onclick="setAprovado(true, this)">Aprovado agora</button>
+            <button class="choice" id="ch-pendente" onclick="setAprovado(false, this)">Deixar pendente</button>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="criarEntregador()">Cadastrar entregador</button>
+          </div>
+        </div>
+
+        <div class="row between">
+          <h2 class="h2">Entregadores</h2>
+          <div class="row">
+            <button class="btn btn-soft btn-sm" onclick="exportarEntregadores()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="btn btn-soft btn-sm" onclick="carregarEntregadores()"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </div>
+        <input id="f-ent" class="field" placeholder="Buscar por nome ou WhatsApp" oninput="pintarEntregadores()" enterkeyhint="search">
+        <div class="filtros" id="filtros-ent"></div>
+        <div class="stack" id="lista-entregadores"></div>
+      </section>
+
+      <!-- BAIRRO -->
+      <section id="tab-bairro" class="stack hidden">
+        <div class="card stack">
+          <h2 class="h2">Bairros</h2>
+          <p class="small muted">O projeto comeca por um bairro. Aqui da para cadastrar outros depois.</p>
+          <p class="xs muted">Confira o nome antes de salvar. Se houver lojas ou usuários vinculados, corrija o nome em vez de excluir; assim os cadastros continuam associados ao bairro.</p>
+          <div id="lista-bairros"></div>
+          <input id="b-nome" class="field" placeholder="Nome do novo bairro" enterkeyhint="done">
+          <button class="btn btn-ghost btn-block" onclick="criarBairro()">Adicionar bairro</button>
+        </div>
+      </section>
+
+      <!-- NOVA LOJA -->
+      <section id="tab-nova" class="stack hidden">
+        <div class="grid2">
+          <div class="card stack">
+            <h2 class="h2">Nova loja</h2>
+            <input id="c-loja" class="field" placeholder="Nome da loja" enterkeyhint="next">
+            <select id="c-cat" class="field" onchange="catOutro(this)"></select>
+            <div class="row">
+              <select id="c-tipo" class="field" onchange="cTipoPlano()">
+                <option value="pedido">Catalogo de itens</option>
+                <option value="agenda">Agenda de servicos</option>
+              </select>
+              <select id="c-bairro" class="field"></select>
+            </div>
+            <select id="c-pacote" class="field" onchange="cTipoPlano()">
+              <option value="vitrine">Vitrine</option>
+              <option value="cheia">Loja Cheia</option>
+              <option value="vip">Shopping VIP</option>
+            </select>
+            <div class="card stack" id="c-pacote-detalhes" style="padding:12px;margin:0">
+              <b id="c-pacote-titulo">Vitrine</b>
+              <div class="small" id="c-pacote-preco">Carregando valor mensal…</div>
+              <div class="xs muted" id="c-pacote-descricao"></div>
+              <div class="xs muted">Teste grátis de 30 dias. Preço promocional de lançamento por tempo limitado; preço regular informado antes da contratação.</div>
+            </div>
+            <div class="xs muted" id="c-pacote-hint"></div>
+            <div class="notice"><i class="fa-solid fa-user"></i><div>Dados de quem vai administrar a loja</div></div>
+            <input id="c-dono" class="field" placeholder="Nome do responsavel" enterkeyhint="next">
+            <div class="row">
+              <input id="c-wa" class="field" inputmode="numeric" placeholder="WhatsApp do responsavel" enterkeyhint="next">
+              <input id="c-senha" class="field" type="password" placeholder="Senha (min. 6)" enterkeyhint="done">
+            </div>
+            <button class="btn btn-primary btn-block" onclick="criarLoja()">Criar loja e acesso</button>
+          </div>
+
+          <div class="card stack">
+            <h2 class="h2">Logo da loja</h2>
+            <p class="small muted">Opcional na criacao. A logo aparece na lista do app e no destaque do dia. A loja tambem pode enviar a dela depois.</p>
+            <div class="row" style="align-items:flex-start">
+              <input type="file" id="c-logo-input" accept="image/*" class="hidden" onchange="escolherLogoNova(event)">
+              <button class="logo-box" id="c-logo-box" onclick="document.getElementById('c-logo-input').click()">
+                <i class="fa-solid fa-image"></i><span>Enviar logo</span>
+              </button>
+              <div class="grow">
+                <p class="small muted" id="c-logo-info">Nenhuma logo escolhida.</p>
+                <button class="btn btn-ghost btn-sm" onclick="limparLogoNova()">Remover</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de edicao -->
+<div class="overlay central hidden" id="edit-ov">
+  <div class="modal-caixa">
+    <div class="sheet-head"><b class="h2" id="edit-titulo">Editar</b><button class="iconbtn" onclick="fecharEdicao()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack" id="edit-corpo"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Trem de Tudo - Painel do Gestor v3
+   Sessao validada por papel (corrige o painel que nao entrava), lojas com
+   logo e acoes de editar/ativar/excluir, e cadastro completo de
+   entregador. Sem atalhos de teste no rodape.
+   ===================================================================== */
+
+var CATS = ['Mercado','Mercearia','Padaria','Lanchonete','Restaurante','Pizzaria','Doces e bolos',
+  'Sorvete e acai','Hortifruti','Acougue','Farmacia','Pet shop','Material de construcao',
+  'Papelaria','Salao','Barbearia','Academia','Servicos'];
+
+function tremVazio(icone, titulo, texto) {
+  return '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+}
+function midia(p) { return !p ? '' : (/^(https?:|blob:|data:)/.test(p) ? p : (API_URL + p)); }
+function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
+function ligarEnter(id, fn) {
+  var el = $(id);
+  if (!el) return;
+  el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
+}
+function tremTk() { return window.api && typeof api.tokenAtual === 'function' ? api.tokenAtual() : ''; }
+async function tremIr(caminho, opcoes) {
+  opcoes = opcoes || {};
+  var cab = Object.assign({}, opcoes.headers || {});
+  var t = tremTk();
+  if (t && !cab.Authorization) cab.Authorization = 'Bearer ' + t;
+  var corpo = opcoes.body;
+  if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
+    cab['Content-Type'] = 'application/json';
+    corpo = JSON.stringify(corpo);
+  }
+  var r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo });
+  var d = null; try { d = await r.json(); } catch (_) {}
+  if (!r.ok) { var e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+  return d;
+}
+
+/* ---------- estado ---------- */
+var LOJAS = [], BAIRROS = [], ENTREGADORES = [], ACHADOS = [], fotoAchado = null;
+var filtro = 'todas', filtroEnt = 'todos', modoVitrine = false;
+var veiculo = 'moto', aprovadoNovo = true, logoNova = null, USUARIO = null;
+
+var VITRINE = {
+  lojas: [
+    { id:1, nome:'Mercearia do Ze', categoria:'Mercearia', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Jose Carlos', dono_whatsapp:'34999990001' },
+    { id:2, nome:'Lanchonete Trem Bao', categoria:'Lanchonete', tipo:'pedido', aberta:1, ativa:1, plano:'destaque', logo:null,
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Rita Souza', dono_whatsapp:'34999990002' },
+    { id:3, nome:'Barbearia Boa Vista', categoria:'Barbearia', tipo:'agenda', aberta:0, ativa:1, plano:'basico', logo:null,
+      bairro:'Boa Vista', bairro_id:1, dono_nome:'Marcos Lima', dono_whatsapp:'34999990003' }
+  ],
+  bairros: [{ id:1, nome:'Boa Vista' }],
+  entregadores: [
+    { id:7, nome:'Pedro Alves', whatsapp:'34999990011', veiculo:'moto', origem:'proprio', aprovado:0, bairro:'Boa Vista' },
+    { id:8, nome:'Ana Paula', whatsapp:'34999990012', veiculo:'bicicleta', origem:'loja', aprovado:1, bairro:'Boa Vista' }
+  ]
+};
+
+/* ---------- boot ---------- */
+document.addEventListener('DOMContentLoaded', async function () {
+  $('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
+  $('tab-lojas').appendChild($('tab-nova'));
+  $('c-cat').innerHTML = CATS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option>';
+  pintarFiltros(); pintarFiltrosEnt(); trocarTab('lojas');
+  ligarEnter('l-wa', entrar);
+  ligarEnter('l-senha', entrar);
+  window.addEventListener('scroll', function () { $('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
+
+  if (!window.api || !api.on()) { ligarVitrine(); return; }
+  if (!api.temToken()) { $('bloco-entrar').classList.remove('hidden'); return; }
+
+  /* Nao basta ter token: tem que ser token de gestor. Era aqui que o painel
+     abria vazio e parecia que nao entrava. */
+  if (!(await conferirPapel())) {
+    api.sair();
+    $('bloco-entrar').classList.remove('hidden');
+    return;
+  }
+  $('bloco-entrar').classList.add('hidden');
+  document.dispatchEvent(new Event('tt:gestor-login'));
+  await carregarTudo();
+  
+});
+
+async function conferirPapel() {
+  try {
+    var d = await tremIr('/api/eu');
+    USUARIO = d.usuario || null;
+    var p = String((USUARIO && (USUARIO.papel || USUARIO.tipo)) || '').toLowerCase();
+    if (p !== 'gestor') return false;
+    return true;
+  } catch (_) { return false; }
+}
+
+function ligarVitrine() {
+  
+  modoVitrine = true;
+  LOJAS = VITRINE.lojas.slice(); BAIRROS = VITRINE.bairros.slice(); ENTREGADORES = VITRINE.entregadores.slice();
+  $('aviso-vitrine').classList.remove('hidden');
+  $('bloco-entrar').classList.add('hidden');
+  $('nome-gestor').textContent = 'Voce';
+  $('painel').classList.remove('hidden');
+  pintarBairros(); pintarKpis(); pintarLojas(); pintarEntregadores(); preencherSelects();
+}
+
+function mostrarErro(msg) {
+  var cx = $('aviso-erro');
+  if (!cx) return;
+  if (!msg) { cx.classList.add('hidden'); return; }
+  $('aviso-erro-texto').innerHTML = msg;
+  cx.classList.remove('hidden');
+}
+
+async function entrar() {
+  var wa = $('l-wa').value.trim(), senha = $('l-senha').value;
+  if (!wa || !senha) return toast('Informe WhatsApp e senha.');
+  try {
+    var u = await api.login('gestor', wa, senha);
+    var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
+    if (p && p !== 'gestor') { api.sair(); return toast('Este acesso nao e de gestor.'); }
+    $('bloco-entrar').classList.add('hidden');
+    document.dispatchEvent(new Event('tt:gestor-login'));
+    await carregarTudo();
+    
+  } catch (e) { toast(e.message || 'Nao consegui entrar.'); }
+}
+
+function abrirPrimeiro() { $('card-primeiro').classList.remove('hidden'); }
+
+async function criarPrimeiro() {
+  var chave = $('p-chave').value.trim();
+  var dados = { nome: $('p-nome').value.trim(), whatsapp: $('p-wa').value.trim(), senha: $('p-senha').value };
+  if (!chave) return toast('Informe a chave de instalacao.');
+  if (!dados.nome || !dados.whatsapp || !dados.senha) return toast('Preencha nome, WhatsApp e senha.');
+  try {
+    await tremIr('/api/gestor/primeiro', { method:'POST', body: dados, headers:{ 'X-Setup-Key': chave } });
+    toast('Gestor criado. Agora entre com o seu WhatsApp e senha.');
+    $('card-primeiro').classList.add('hidden');
+    $('l-wa').value = dados.whatsapp;
+  } catch (e) { toast(e.message); }
+}
+
+function sair() { document.dispatchEvent(new Event('tt:gestor-logout')); api.sair(); location.reload(); }
+
+function alternarNovaLoja() {
+  var form = $('tab-nova'), abrir = form.classList.contains('hidden');
+  form.classList.toggle('hidden', !abrir);
+  if (abrir) form.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function alternarCadastroEntregador() {
+  var area = $('cadastro-entregador-area'), btn = $('btn-toggle-cad-ent'), abrir = area.classList.contains('hidden');
+  area.classList.toggle('hidden', !abrir);
+  btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  $('seta-cad-ent').className = 'fa-solid fa-chevron-' + (abrir ? 'up' : 'down');
+}
+
+function trocarTab(t) {
+  var abas=['lojas','entregadores','bairro','nova','temas','acessos','cupons','achados'];
+  abas.forEach(function (x) { var el=$('tab-' + x); if(el){var ocultar=x!==t;el.classList.toggle('hidden',ocultar);el.setAttribute('aria-hidden',ocultar?'true':'false');} });
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+  var alvo=$('tab-'+t);if(alvo&&typeof alvo.scrollIntoView==='function'){try{alvo.scrollIntoView({block:'start',behavior:'smooth'});}catch(_){}}
+  if (t === 'entregadores') initFormEntregadorGestor();
+  if (t === 'achados') carregarAchadosGestor();
+}
+window.trocarTab=trocarTab;
+
+async function selecionarFotoAchado(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;try{var blob=await reduzirImagem(f);fotoAchado={blob:blob,url:URL.createObjectURL(blob)};$('achado-foto-preview').innerHTML='<img src="'+fotoAchado.url+'" alt="Foto do item encontrado" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';}catch(e){toast(e.message||'Não consegui preparar a foto.');}}
+function limparFormAchado(){fotoAchado=null;$('achado-foto-input').value='';$('achado-foto-preview').innerHTML='<i class="fa-solid fa-camera"></i><span>Adicionar foto</span>';$('achado-item').value='';$('achado-local').value='';$('achado-telefone').value='';}
+async function salvarAchado(){var item=$('achado-item').value.trim(),local=$('achado-local').value.trim(),telefone=$('achado-telefone').value.trim();if(!fotoAchado)return toast('Adicione uma foto do item.');if(!item||!local||!telefone)return toast('Preencha item, local e telefone de contato.');try{var foto;if(modoVitrine)foto=fotoAchado.url;else{var up=await tremIr('/api/gestor/fotos',{method:'POST',body:fotoAchado.blob,headers:{'Content-Type':fotoAchado.blob.type||'image/jpeg'}});foto=up.url||up.chave;}var dados={foto:foto,item:item,local_encontrado:local,telefone:telefone};if(modoVitrine)ACHADOS.unshift(Object.assign({id:Date.now(),ativo:1,criado_em:new Date().toISOString()},dados));else await tremIr('/api/gestor/achados',{method:'POST',body:dados});limparFormAchado();await carregarAchadosGestor();toast('Item publicado em Achados e perdidos.');}catch(e){toast(e.message||'Não consegui publicar o item.');}}
+async function carregarAchadosGestor(){var host=$('achados-gestor-lista');if(!host)return;if(modoVitrine){pintarAchadosGestor();return;}host.innerHTML='<p class="small muted">Carregando publicações…</p>';try{var d=await tremIr('/api/gestor/achados');ACHADOS=Array.isArray(d.achados)?d.achados:[];pintarAchadosGestor();}catch(e){host.innerHTML='<div class="card small" role="alert"><b>Não consegui carregar os achados e perdidos.</b><p class="muted">'+esc(e.message||'Verifique a conexão e tente novamente.')+'</p><button type="button" class="btn btn-soft btn-sm" onclick="carregarAchadosGestor()">Tentar novamente</button></div>';}}
+function retirarAchado(id){if(!confirm('Retirar esta publicação de Utilidade?'))return;if(modoVitrine){ACHADOS=ACHADOS.map(function(x){if(x.id===id)x.ativo=0;return x});pintarAchadosGestor();return;}tremIr('/api/gestor/achados/retirar',{method:'POST',body:{achado_id:id}}).then(carregarAchadosGestor).catch(function(e){toast(e.message||'Não consegui retirar a publicação.');});}
+function pintarAchadosGestor(){var host=$('achados-gestor-lista');if(!host)return;host.innerHTML=ACHADOS.length?ACHADOS.map(function(x){return '<article class="card row achado-gestor-card"><img src="'+esc(midia(x.foto))+'" alt="Foto: '+esc(x.item)+'" loading="lazy"><div class="grow achado-gestor-info"><b>'+esc(x.item)+'</b><div class="small muted">'+esc(x.local_encontrado)+'</div><div class="xs muted">Contato: '+esc(x.telefone)+'</div><span class="tag '+(x.ativo?'ok':'bad')+'">'+(x.ativo?'Publicado':'Retirado')+'</span></div>'+(x.ativo?'<button class="btn btn-ghost btn-xs" onclick="retirarAchado('+x.id+')">Retirar</button>':'')+'</article>'}).join(''):'<p class="small muted">Nenhum item publicado.</p>';}
+
+async function carregarTudo() {
+  
+  mostrarErro('');
+  try {
+    var d = await tremIr('/api/eu');
+    USUARIO = d.usuario;
+    $('nome-gestor').textContent = USUARIO.nome || 'Gestor';
+    $('av-gestor').textContent = String(USUARIO.nome || 'G').charAt(0).toUpperCase();
+  } catch (_) {}
+  await Promise.all([carregarLojas(), carregarBairros(), carregarEntregadores()]);
+  $('painel').classList.remove('hidden');
+  initFormEntregadorGestor();
+  pintarKpis();
+}
+
+function preencherSelects() {
+  var ob = BAIRROS.map(function (b) { return '<option value="' + b.id + '">' + esc(b.nome) + '</option>'; }).join('');
+  if ($('c-bairro')) $('c-bairro').innerHTML = ob || '<option value="">(sem bairro)</option>';
+  if ($('d-bairro')) $('d-bairro').innerHTML = ob || '<option value="">(sem bairro)</option>';
+  if ($('d-loja')) {
+    $('d-loja').innerHTML = '<option value="">Autonomo (sem loja)</option>' +
+      LOJAS.map(function (l) { return '<option value="' + l.id + '">' + esc(l.nome) + '</option>'; }).join('');
+  }
+}
+
+async function carregarBairros() {
+  if (modoVitrine) { pintarBairros(); return; }
+  try {
+    var d = await tremIr('/api/gestor/bairros');
+    BAIRROS = d.bairros || [];
+    preencherSelects(); pintarBairros();
+  } catch (e) { toast(e.message); }
+}
+
+function pintarBairros() {
+  $('lista-bairros').innerHTML = BAIRROS.length
+    ? BAIRROS.map(function (b) { return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b class="small">' + esc(b.nome) + '</b><div class="xs muted">ID ' + b.id + '</div></div><div class="bairro-acoes"><button class="btn btn-soft btn-xs" onclick="editarBairro(' + b.id + ')" aria-label="Editar ' + esc(b.nome) + '"><i class="fa-solid fa-pen"></i> Editar</button><button class="btn btn-ghost btn-xs" onclick="excluirBairro(' + b.id + ')" aria-label="Excluir ' + esc(b.nome) + '"><i class="fa-solid fa-trash"></i></button></div></div>'; }).join('')
+    : '<p class="small muted">Nenhum bairro cadastrado.</p>';
+}
+
+async function editarBairro(id) {
+  var bairro = BAIRROS.find(function (b) { return Number(b.id) === Number(id); });
+  if (!bairro) return;
+  var nome = prompt('Corrigir nome do bairro:', bairro.nome);
+  if (nome === null) return;
+  nome = nome.trim();
+  if (!nome) return toast('O nome do bairro não pode ficar vazio.');
+  if (modoVitrine) { bairro.nome = nome; pintarBairros(); return toast('Bairro atualizado na vitrine.'); }
+  try { await tremIr('/api/gestor/bairros/editar', { method:'POST', body:{ bairro_id:id, nome:nome } }); await carregarBairros(); toast('Nome do bairro atualizado.'); }
+  catch (e) { toast(e.message); }
+}
+
+async function excluirBairro(id) {
+  var bairro = BAIRROS.find(function (b) { return Number(b.id) === Number(id); });
+  if (!bairro || !confirm('Excluir o bairro "' + bairro.nome + '"? Só será possível se não houver lojas nem usuários vinculados.')) return;
+  if (modoVitrine) { BAIRROS = BAIRROS.filter(function (b) { return Number(b.id) !== Number(id); }); pintarBairros(); preencherSelects(); return toast('Bairro removido da vitrine.'); }
+  try { await tremIr('/api/gestor/bairros/excluir', { method:'POST', body:{ bairro_id:id } }); await carregarBairros(); toast('Bairro excluído.'); }
+  catch (e) { toast(e.message); }
+}
+
+async function criarBairro() {
+  var nome = $('b-nome').value.trim();
+  if (!nome) return toast('Informe o nome do bairro.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
+  try {
+    await tremIr('/api/gestor/bairros', { method:'POST', body:{ nome: nome } });
+    $('b-nome').value = '';
+    await carregarBairros();
+    toast('Bairro cadastrado.');
+  } catch (e) { toast(e.message); }
+}
+
+async function carregarLojas() {
+  if (modoVitrine) { pintarLojas(); return; }
+  try {
+    var d = await tremIr('/api/gestor/lojas');
+    LOJAS = d.lojas || [];
+    mostrarErro('');
+    preencherSelects(); pintarLojas(); pintarKpis();
+  } catch (e) {
+    mostrarErro('Nao carreguei as lojas: ' + esc(e.message));
+  }
+}
+
+function pintarFiltros() {
+  var defs = [['todas','Todas'],['abertas','Abertas'],['fechadas','Fechadas'],['destaque','Em destaque'],
+    ['pedido','Catalogo'],['agenda','Agenda'],['semlogo','Sem logo'],['inativas','Inativas']];
+  $('filtros').innerHTML = defs.map(function (par) {
+    return '<button class="chip ' + (filtro === par[0] ? 'on' : '') + '" onclick="setFiltro(\'' + par[0] + '\')">' + par[1] + '</button>';
+  }).join('');
+}
+function setFiltro(k) { filtro = k; pintarFiltros(); pintarLojas(); }
+
+function pintarFiltrosEnt() {
+  var defs = [['todos','Todos'],['pendentes','Pendentes'],['aprovados','Aprovados'],['loja','De loja'],['autonomo','Autonomos']];
+  $('filtros-ent').innerHTML = defs.map(function (par) {
+    return '<button class="chip ' + (filtroEnt === par[0] ? 'on' : '') + '" onclick="setFiltroEnt(\'' + par[0] + '\')">' + par[1] + '</button>';
+  }).join('');
+}
+function setFiltroEnt(k) { filtroEnt = k; pintarFiltrosEnt(); pintarEntregadores(); }
+
+function lojasFiltradas() {
+  var q = ($('f-busca').value || '').trim().toLowerCase();
+  return LOJAS.filter(function (l) {
+    if (filtro === 'abertas' && !l.aberta) return false;
+    if (filtro === 'fechadas' && l.aberta) return false;
+    if (filtro === 'destaque' && l.plano !== 'destaque') return false;
+    if (filtro === 'pedido' && l.tipo !== 'pedido') return false;
+    if (filtro === 'agenda' && l.tipo !== 'agenda') return false;
+    if (filtro === 'semlogo' && l.logo) return false;
+    if (filtro === 'inativas' && l.ativa) return false;
+    if (q) {
+      var alvo = [l.nome, l.categoria, l.bairro, l.dono_nome].join(' ').toLowerCase();
+      if (alvo.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+/* ===== INÍCIO: Aba Acessos (funções) ===== */
+var acTimer = null;
+function buscarAcessos() { clearTimeout(acTimer); acTimer = setTimeout(carregarAcessos, 350); }
+async function carregarAcessos() {
+  var el = $('ac-lista'); if (!el) return;
+  var tipo = $('ac-tipo').value, q = $('ac-busca').value.trim();
+  el.innerHTML = '<p class="xs muted">Carregando…</p>';
+  try {
+    var d = await tremIr('/api/gestor/acessos?tipo=' + tipo + '&q=' + encodeURIComponent(q));
+    el.innerHTML = (d.usuarios || []).map(function (u) {
+      return '<div class="card stack"><div><b class="small">' + esc(u.nome) + '</b>' +
+        '<div class="xs muted">' + esc(u.whatsapp || '') + (u.loja_nome ? ' - ' + esc(u.loja_nome) : '') + '</div>' +
+        '<div class="xs muted">' + esc(u.email || 'sem e-mail cadastrado') + '</div></div>' +
+        '<div class="row" style="gap:6px">' +
+          '<button class="btn btn-primary btn-xs" onclick="enviarCodigoEmail(' + Number(u.id) + ',this)"' + (u.tem_email ? '' : ' disabled') + '><i class="fa-solid fa-envelope"></i> E-mail</button>' +
+          '<button class="btn btn-soft btn-xs" onclick="enviarCodigoWhats(' + Number(u.id) + ',this)"><i class="fa-brands fa-whatsapp"></i> Enviar pelo WhatsApp</button>' +
+        '</div></div>';
+    }).join('') || '<p class="xs muted">Ninguém encontrado.</p>';
+  } catch (e) { el.innerHTML = '<p class="xs muted">' + esc(e.message || 'Não foi possível carregar.') + '</p>'; }
+}
+async function enviarCodigoEmail(id, btn) {
+  btn.disabled = true;
+  try { await tremIr('/api/gestor/acessos/codigo', { method:'POST', body:{ usuario_id:id, via:'email' } }); toast('Código enviado por e-mail.'); }
+  catch (e) { toast(e.message || 'Não foi possível enviar. Use o WhatsApp.'); }
+  btn.disabled = false;
+}
+async function enviarCodigoWhats(id, btn) {
+  btn.disabled = true;
+  var aba = window.open('', '_blank'); /* abre já no toque para o celular não bloquear */
+  try {
+    var d = await tremIr('/api/gestor/acessos/codigo', { method:'POST', body:{ usuario_id:id, via:'whatsapp' } });
+    var n = String(d.whatsapp || '').replace(/\D/g, ''); if (n.length <= 11) n = '55' + n;
+    var link = 'https://wa.me/' + n + '?text=' + encodeURIComponent(d.mensagem);
+    if (aba) aba.location.href = link; else location.href = link;
+  } catch (e) { if (aba) aba.close(); toast(e.message || 'Não foi possível gerar o código.'); }
+  btn.disabled = false;
+}
+/* ===== FIM: Aba Acessos (funções) ===== */
+
+/* ===== INÍCIO: Aba Cupons (funções) ===== */
+var CUPONS_G = [], cupomEditando = null;
+async function carregarCuponsGestor() {
+  var sel = $('gc-loja'), atual = sel.value;
+  sel.innerHTML = '<option value="">Todas as lojas</option>' + LOJAS.map(function (l) { return '<option value="' + Number(l.id) + '">' + esc(l.nome) + '</option>'; }).join('');
+  sel.value = atual;
+  var sb = $('gc-bairro'), ba = sb.value;
+  sb.innerHTML = '<option value="">Todos os bairros</option>' + BAIRROS.map(function (b) { return '<option value="' + Number(b.id) + '">' + esc(b.nome) + '</option>'; }).join('');
+  sb.value = ba;
+  var el = $('gc-lista');
+  try {
+    CUPONS_G = (await tremIr('/api/gestor/cupons')).cupons || [];
+    el.innerHTML = CUPONS_G.map(function (c) {
+      var desconto = c.tipo === 'percentual' ? c.valor + '%' : 'R$ ' + (c.valor / 100).toFixed(2).replace('.', ',');
+      return '<div class="card stack"><div class="row between"><b>' + esc(c.codigo) + '</b><span class="tag ' + (c.ativo ? 'ok' : 'bad') + '">' + (c.ativo ? 'Ativo' : 'Pausado') + '</span></div>' +
+        '<div class="xs muted">' + esc(c.titulo || '') + ' - ' + desconto + ' - ' + esc(c.loja_nome || 'Todas as lojas') + (c.bairro_nome ? ' - ' + esc(c.bairro_nome) : '') + ' - usos: ' + Number(c.usados || 0) + (c.fim ? ' - até ' + esc(String(c.fim).slice(0, 10).split('-').reverse().join('/')) : '') + '</div>' +
+        '<div class="row" style="gap:6px"><button class="btn btn-ghost btn-xs" onclick="editarCupomGestor(' + Number(c.id) + ')">Editar</button>' +
+        '<button class="btn btn-soft btn-xs" onclick="ativarCupomGestor(' + Number(c.id) + ',' + (c.ativo ? 'false' : 'true') + ')">' + (c.ativo ? 'Pausar' : 'Ativar') + '</button>' +
+        '<button class="btn btn-perigo btn-xs" onclick="excluirCupomGestor(' + Number(c.id) + ')"><i class="fa-solid fa-trash"></i> Excluir</button></div></div>';
+    }).join('') || '<p class="xs muted">Nenhum cupom.</p>';
+  } catch (e) { el.innerHTML = '<p class="xs muted">' + esc(e.message || 'Não foi possível carregar.') + '</p>'; }
+}
+function limparCupomGestor() {
+  cupomEditando = null;
+  ['gc-codigo','gc-titulo','gc-desc','gc-valor','gc-minimo','gc-limite','gc-fim','gc-loja','gc-teto','gc-porcliente','gc-bairro','gc-ini'].forEach(function (i) { $(i).value = ''; });
+  $('gc-tipo').value = 'valor'; $('gc-publico').value = 'todos'; $('gc-bairro').disabled = false; $('gc-codigo').disabled = false; $('gc-loja').disabled = false;
+  $('gc-titulo-form').textContent = 'Novo cupom';
+}
+function editarCupomGestor(id) {
+  var c = CUPONS_G.find(function (x) { return Number(x.id) === id; }); if (!c) return;
+  cupomEditando = id;
+  $('gc-codigo').value = c.codigo; $('gc-codigo').disabled = true;
+  $('gc-loja').value = c.loja_id || ''; $('gc-loja').disabled = true;
+  $('gc-bairro').value = c.bairro_id || ''; $('gc-bairro').disabled = true; $('gc-publico').value = c.publico || 'todos';
+  $('gc-teto').value = c.desconto_max_centavos ? c.desconto_max_centavos / 100 : ''; $('gc-porcliente').value = c.limite_por_cliente || 1;
+  $('gc-titulo').value = c.titulo || ''; $('gc-desc').value = c.descricao || ''; $('gc-tipo').value = c.tipo;
+  $('gc-valor').value = c.tipo === 'percentual' ? c.valor : c.valor / 100;
+  $('gc-minimo').value = c.pedido_minimo_centavos ? c.pedido_minimo_centavos / 100 : '';
+  $('gc-limite').value = c.limite_total || ''; $('gc-fim').value = c.fim ? String(c.fim).slice(0, 10) : ''; $('gc-ini').value = c.inicio ? String(c.inicio).slice(0, 10) : '';
+  $('gc-titulo-form').textContent = 'Editar cupom ' + c.codigo;
+  $('gc-titulo-form').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+async function salvarCupomGestor() {
+  var tipo = $('gc-tipo').value, v = Number($('gc-valor').value);
+  if ($('gc-ini').value && $('gc-fim').value && $('gc-fim').value < $('gc-ini').value) return toast('A validade final deve ser posterior ao início.');
+  if (!$('gc-codigo').value.trim() || !v) return toast('Informe o código e o desconto.');
+  var corpo = { codigo:$('gc-codigo').value.trim(), titulo:$('gc-titulo').value.trim(), descricao:$('gc-desc').value.trim(), tipo:tipo,
+    valor: tipo === 'percentual' ? Math.round(v) : Math.round(v * 100),
+    pedido_minimo_centavos: Math.round(Number($('gc-minimo').value || 0) * 100),
+    limite_total: Number($('gc-limite').value || 0), fim: $('gc-fim').value || null, inicio: $('gc-ini').value || undefined,
+    desconto_max_centavos: Math.round(Number($('gc-teto').value || 0) * 100), limite_por_cliente: Number($('gc-porcliente').value || 1), publico: $('gc-publico').value };
+  if (cupomEditando) corpo.cupom_id = cupomEditando; else { corpo.loja_id = Number($('gc-loja').value) || null; corpo.bairro_id = Number($('gc-bairro').value) || null; }
+  try {
+    await tremIr(cupomEditando ? '/api/gestor/cupons/editar' : '/api/gestor/cupons', { method:'POST', body:corpo });
+    toast('Cupom salvo.'); limparCupomGestor(); carregarCuponsGestor();
+  } catch (e) { toast(e.message || 'Não foi possível salvar.'); }
+}
+async function ativarCupomGestor(id, ativo) {
+  try { await tremIr('/api/gestor/cupons/ativo', { method:'POST', body:{ cupom_id:id, ativo:ativo } }); carregarCuponsGestor(); }
+  catch (e) { toast(e.message); }
+}
+async function excluirCupomGestor(id) {
+  var c = CUPONS_G.find(function (x) { return Number(x.id) === id; });
+  if (!confirm('Excluir o cupom "' + ((c && c.codigo) || '') + '"?')) return;
+  try { await tremIr('/api/gestor/cupons/excluir', { method:'POST', body:{ cupom_id:id } }); toast('Cupom excluído.'); if (cupomEditando === id) limparCupomGestor(); carregarCuponsGestor(); }
+  catch (e) { toast(e.message); }
+}
+/* ===== FIM: Aba Cupons (funções) ===== */
+
+/* ===== INÍCIO: Remove o balão "Senhas e cupons" ===== */
+(function () {
+  var alvo = /senhas?\s*(e|&|\+|\/)\s*cupo(m|ns)/i;
+  function remover() {
+    document.querySelectorAll('body > *, body > * > button, body > * > a').forEach(function (el) {
+      if (el.classList.contains('app') || el.classList.contains('overlay') || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      var rotulo = [el.getAttribute('title'), el.getAttribute('aria-label'), el.textContent].join(' ');
+      if (rotulo.length < 200 && alvo.test(rotulo) && getComputedStyle(el).position === 'fixed') el.remove();
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    remover();
+    new MutationObserver(remover).observe(document.body, { childList: true });
+  });
+})();
+/* ===== FIM: Remove o balão "Senhas e cupons" ===== */
+
+window.__temaSelecionado = null;
+/* ===== INÍCIO: Tema pronto = enfeites (não muda as cores) ===== */
+function temaSelecionar(key) {
+  window.__temaSelecionado = key; window.__temaCustom = null; window.__temaNome = null;
+  if (window.TremTemas) TremTemas.undo();
+  if (window.TremEnfeites) TremEnfeites.mostrar(key);
+  toast('Prévia dos enfeites. Toque em Aplicar para publicar.');
+}
+/* ===== FIM: Tema pronto = enfeites (não muda as cores) ===== */
+async function temaGerarSugestao() {
+  var prompt=($('tema-ai-prompt')||{}).value.trim(), status=$('tema-ai-status');
+  if(!prompt){toast('Descreva o tema que deseja.');return;}
+  if(status)status.textContent='Gerando sugestão…';
+  try{
+    var r=await tremIr('/api/gestor/temas/sugerir',{method:'POST',body:{prompt:prompt}});
+    if(!r.config)throw new Error('A IA não retornou uma configuração segura.');
+    window.__temaSelecionado='ia'; window.__temaCustom=r.config; window.__temaNome=r.nome||'Tema sugerido';
+    if (window.TremEnfeites) TremEnfeites.mostrarCena(r.config.cena);
+    if(status)status.textContent='Prévia gerada. Revise visualmente e clique em Aplicar tema selecionado para aprovar.';
+    toast('Prévia gerada; ainda não foi salva.');
+  }catch(e){if(status)status.textContent=e.message||'Não foi possível gerar. Verifique configuração do provedor.';}
+}
+/* ===== INÍCIO: Aplicar e desfazer tema ===== */
+async function temaAplicarAtual() {
+  var chave = window.__temaSelecionado;
+  if (!chave) return toast('Selecione um tema primeiro.');
+  var daIA = window.__temaCustom;
+  var nomes = { natal:'Natal', anonovo:'Ano Novo', carnaval:'Carnaval', pascoa:'Páscoa', saojoao:'São João', independencia:'7 de Setembro', diasdascriancas:'Dia das Crianças', halloween:'Halloween', blackfriday:'Black Friday' };
+  var cfg = daIA || { enfeite: chave };
+  try {
+    await tremIr('/api/temas/aplicar', { method:'POST', body:{ escopo:'global', nome: daIA ? window.__temaNome : nomes[chave], config: cfg } });
+    if (window.TremEnfeites) { if (daIA) TremEnfeites.mostrarCena(cfg.cena); else TremEnfeites.mostrar(chave); }
+    toast('Tema aplicado.');
+  } catch (e) { toast(e.message || 'Não foi possível aplicar o tema.'); }
+}
+async function temaDesfazer() {
+  try {
+    await tremIr('/api/temas/desfazer', { method:'POST', body:{ escopo:'global' } });
+    if (window.TremTemas) TremTemas.undo();
+    if (window.TremEnfeites) TremEnfeites.limpar();
+    window.__temaSelecionado = null; window.__temaCustom = null;
+    toast('Tema desfeito. Visual padrão restaurado.');
+  } catch (e) { toast(e.message || 'Não foi possível desfazer.'); }
+}
+/* ===== FIM: Aplicar e desfazer tema ===== */
+async function temaCarregarPendentes() {
+  var el=$('temas-pendentes'); if(!el)return;
+  try { var d=await tremIr('/api/temas/pendentes'); el.innerHTML=(d.pendentes||[]).map(function(t){return '<div class="card stack"><div class="row between"><b>'+esc(t.nome)+'</b><span class="xs muted">'+esc(t.loja_nome||'')+'</span></div><div class="row" style="gap:6px"><button class="btn btn-primary btn-xs" onclick="temaAprovarLoja('+t.id+',this)">Aprovar e aplicar</button><button class="btn btn-soft btn-xs" onclick="temaRejeitarLoja('+t.id+',this)">Rejeitar</button></div></div>';}).join('')||'<p class="xs muted">Nenhum tema pendente.</p>'; }
+  catch(e){el.innerHTML='<p class="xs muted">'+esc(e.message||'Não foi possível carregar.')+'</p>';}
+}
+async function temaAprovarLoja(id,btn){btn.disabled=true;try{await tremIr('/api/temas/aprovar-loja',{method:'POST',body:{tema_id:id}});toast('Tema aprovado e aplicado.');temaCarregarPendentes();}catch(e){toast(e.message||'Falha.');btn.disabled=false;}}
+async function temaRejeitarLoja(id,btn){btn.disabled=true;try{await tremIr('/api/temas/rejeitar-loja',{method:'POST',body:{tema_id:id}});toast('Tema rejeitado.');temaCarregarPendentes();}catch(e){toast(e.message||'Falha.');btn.disabled=false;}}
+window.addEventListener('tt:gestor-login',temaCarregarPendentes);
+
+function pintarLojas() {
+  var pendentes = LOJAS.filter(function(l){return l.ativa===0||l.ativa===false;}).length;
+  var avisoPend = $('aviso-cadastros-pendentes'); if(avisoPend) avisoPend.classList.toggle('hidden', !pendentes);
+  var lista = lojasFiltradas();
+  var tab = $('tab-lojas-tabela');
+  if (!lista.length) { tab.innerHTML = '<tr><td>' + tremVazio('fa-store','Nenhuma loja nesse filtro','Tire o filtro ou cadastre uma loja nova.') + '</td></tr>'; return; }
+
+  tab.innerHTML =
+    '<tr><th>Loja</th><th class="so-desktop">Responsavel</th><th>Situacao</th><th>Acoes</th></tr>' +
+    lista.map(function (l) {
+      var zap = String(l.dono_whatsapp || '').replace(/\D/g, '');
+      var marca = l.logo
+        ? '<span class="marca sm"><img src="' + midia(l.logo) + '" alt=""></span>'
+        : '<span class="marca sm"><i class="fa-solid fa-store"></i></span>';
+      return '<tr>' +
+        '<td><div class="row" style="min-width:0">' + marca +
+          '<div style="min-width:0"><div class="bold small ellipsis">' + esc(l.nome) + '</div>' +
+          '<div class="xs muted">' + esc(l.categoria) + ' - ' + esc(l.bairro || '') + ' - #' + l.id + (l.logo ? '' : ' - sem logo') + '</div></div></div></td>' +
+        '<td class="so-desktop"><div class="small">' + esc(l.dono_nome || '') + '</div><div class="xs muted">' + esc(l.dono_whatsapp || '') + '</div></td>' +
+        '<td><div class="tags">' +
+          '<span class="tag ' + (l.aberta ? 'ok' : 'bad') + '">' + (l.aberta ? 'Aberta' : 'Fechada') + '</span>' +
+          (l.plano === 'destaque' ? '<span class="tag brand">Destaque</span>' : '<span class="tag">Basico</span>') +
+          ((l.ativa === 0 || l.ativa === false) ? '<span class="tag bad">Inativa</span>' : '') +
+          '<span class="tag">' + (l.tipo === 'agenda' ? 'Agenda' : 'Catalogo') + '</span>' +
+        '</div></td>' +
+        '<td><div class="acoes" style="justify-content:flex-start">' +
+          '<button class="btn btn-ghost btn-xs" onclick="editarLoja(' + l.id + ')"><i class="fa-solid fa-pen"></i> Editar</button>' +
+          '<button class="btn btn-soft btn-xs" onclick="alternarAberta(' + l.id + ', ' + (l.aberta ? 'false' : 'true') + ')">' + (l.aberta ? 'Fechar' : 'Abrir') + '</button>' +
+          '<button class="btn btn-soft btn-xs" onclick="alternarAtiva(' + l.id + ', ' + ((l.ativa === 0 || l.ativa === false) ? 'true' : 'false') + ')">' + ((l.ativa === 0 || l.ativa === false) ? 'Ativar' : 'Inativar') + '</button>' +
+          '<button class="btn btn-ghost btn-xs" onclick="trocarLogo(' + l.id + ')"><i class="fa-solid fa-image"></i> Logo</button>' +
+          (zap ? '<a class="btn btn-ghost btn-xs" href="https://wa.me/55' + zap + '" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i></a>' : '') +
+          '<button class="btn btn-perigo btn-xs" onclick="excluirLoja(' + l.id + ')"><i class="fa-solid fa-trash"></i></button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+}
+
+function abrirEdicao(titulo, corpoHTML) {
+  $('edit-titulo').textContent = titulo;
+  $('edit-corpo').innerHTML = corpoHTML;
+  $('edit-ov').classList.remove('hidden');
+}
+function fecharEdicao() { $('edit-ov').classList.add('hidden'); }
+
+function editarLoja(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!l) return;
+  abrirEdicao('Editar loja #' + l.id,
+    '<div class="stack">' +
+      '<div><label class="label" for="el-nome">Nome da loja</label><input id="el-nome" class="field" value="' + esc(l.nome) + '"></div>' +
+      '<div class="row">' +
+        '<div class="grow"><label class="label" for="el-cat">Categoria</label><select id="el-cat" class="field" onchange="catOutro(this)">' +
+          (CATS.indexOf(l.categoria) < 0 ? [l.categoria] : []).concat(CATS).map(function (c) { return '<option' + (c === l.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '<option value="__outro">+ Outro tipo...</option></select></div>' +
+        '<div class="grow"><label class="label" for="el-tipo">Tipo</label><select id="el-tipo" class="field">' +
+          '<option value="pedido"' + (l.tipo === 'pedido' ? ' selected' : '') + '>Catalogo de itens</option>' +
+          '<option value="agenda"' + (l.tipo === 'agenda' ? ' selected' : '') + '>Agenda de servicos</option></select></div>' +
+      '</div>' +
+      '<div class="row">' +
+        '<div class="grow"><label class="label" for="el-plano">Plano</label><select id="el-plano" class="field">' +
+          '<option value="basico"' + (l.plano !== 'destaque' ? ' selected' : '') + '>Basico</option>' +
+          '<option value="destaque"' + (l.plano === 'destaque' ? ' selected' : '') + '>Destaque</option></select></div>' +
+        '<div class="grow"><label class="label" for="el-bairro">Bairro</label><select id="el-bairro" class="field">' +
+          BAIRROS.map(function (b) { return '<option value="' + b.id + '"' + (String(b.id) === String(l.bairro_id) ? ' selected' : '') + '>' + esc(b.nome) + '</option>'; }).join('') + '</select></div>' +
+      '</div>' +
+      '<div><label class="label" for="el-dono">Responsavel</label><input id="el-dono" class="field" value="' + esc(l.dono_nome || '') + '"></div>' +
+      '<div><label class="label" for="el-zap">WhatsApp do responsavel</label><input id="el-zap" class="field" inputmode="numeric" value="' + esc(l.dono_whatsapp || '') + '"></div>' +
+      '<div><label class="label" for="el-senha">Trocar a senha da loja (deixe vazio para nao mudar)</label><input id="el-senha" class="field" type="password" placeholder="Nova senha (min. 6)"></div>' +
+      '<div class="row"><button class="btn btn-ghost grow" onclick="fecharEdicao()">Cancelar</button>' +
+      '<button class="btn btn-primary grow" onclick="salvarLoja(' + id + ')">Salvar</button></div>' +
+    '</div>');
+}
+
+async function salvarLoja(id) {
+  var dados = {
+    loja_id: id,
+    nome: $('el-nome').value.trim(),
+    categoria: $('el-cat').value,
+    tipo: $('el-tipo').value,
+    plano: $('el-plano').value,
+    bairro_id: Number($('el-bairro').value),
+    dono_nome: $('el-dono').value.trim(),
+    dono_whatsapp: $('el-zap').value.trim()
+  };
+  var senha = $('el-senha').value;
+  if (!dados.nome) return toast('Informe o nome da loja.');
+  if (senha && senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) Object.assign(l, dados, { nome:dados.nome, categoria:dados.categoria, tipo:dados.tipo, plano:dados.plano });
+    fecharEdicao(); pintarLojas(); return toast('Loja atualizada (vitrine).');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body: dados });
+    if (senha) await tremIr('/api/gestor/lojas/senha', { method:'POST', body:{ loja_id:id, senha:senha } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Loja atualizada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de editar loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function alternarAberta(id, aberta) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.aberta = aberta ? 1 : 0;
+    pintarLojas(); return toast(aberta ? 'Loja aberta' : 'Loja fechada');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/abrir', { method:'POST', body:{ loja_id:id, aberta: aberta ? 1 : 0 } });
+    await carregarLojas();
+    toast(aberta ? 'Loja aberta.' : 'Loja fechada.');
+  } catch (e) { toast(e.message); }
+}
+
+async function alternarAtiva(id, ativa) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.ativa = ativa ? 1 : 0;
+    pintarLojas(); pintarKpis(); return toast(ativa ? 'Loja ativada' : 'Loja inativada');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/ativa', { method:'POST', body:{ loja_id:id, ativa: ativa ? 1 : 0 } });
+    await carregarLojas();
+    toast(ativa ? 'Loja ativada.' : 'Loja inativada. Ela para de aparecer no app.');
+  } catch (e) { toast(semRota(e) ? 'A rota de ativar loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function excluirLoja(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!confirm('Excluir a loja "' + ((l && l.nome) || '') + '"? Os pedidos antigos ficam no historico.')) return;
+  if (modoVitrine) { LOJAS = LOJAS.filter(function (x) { return x.id !== id; }); pintarLojas(); pintarKpis(); return toast('Loja excluida (vitrine).'); }
+  try {
+    await tremIr('/api/gestor/lojas/excluir', { method:'POST', body:{ loja_id:id } });
+    await carregarLojas();
+    toast('Loja excluida.');
+  } catch (e) { toast(semRota(e) ? 'A rota de excluir loja ainda nao esta publicada no Worker.' : e.message); }
+}
+
+function trocarLogo(id) {
+  var l = LOJAS.find(function (x) { return x.id === id; });
+  if (!l) return;
+  abrirEdicao('Logo de ' + l.nome,
+    '<div class="stack">' +
+      '<div class="row" style="align-items:flex-start">' +
+        '<input type="file" id="el-logo-input" accept="image/*" class="hidden" onchange="enviarLogoTroca(' + id + ', event)">' +
+        '<button class="logo-box" id="el-logo-box" onclick="document.getElementById(\'el-logo-input\').click()">' +
+          (l.logo ? '<img src="' + midia(l.logo) + '" alt="">' : '<i class="fa-solid fa-image"></i><span>Enviar logo</span>') +
+        '</button>' +
+        '<div class="grow"><p class="small muted">Imagem quadrada, ate 220 KB. Ela aparece na lista do app e no destaque do dia.</p>' +
+        '<button class="btn btn-perigo btn-sm" onclick="removerLogaLoja(' + id + ')">Remover logo</button></div>' +
+      '</div>' +
+      '<button class="btn btn-ghost btn-block" onclick="fecharEdicao()">Fechar</button>' +
+    '</div>');
+}
+
+function reduzirImagem(arquivo) {
+  return new Promise(function (resolve, reject) {
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var lado = 600, canvas = document.createElement('canvas');
+        canvas.width = lado; canvas.height = lado;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, lado, lado);
+        var esc = Math.min(1, lado / img.width, lado / img.height);
+        var w = Math.round(img.width * esc), h = Math.round(img.height * esc);
+        ctx.drawImage(img, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+        canvas.toBlob(function (b) {
+          if (!b) { reject(new Error('Nao consegui reduzir essa imagem.')); return; }
+          if (b.size > 220 * 1024) { reject(new Error('A imagem ficou grande. Tente outra.')); return; }
+          resolve(b);
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { reject(new Error('Imagem invalida.')); };
+      img.src = leitor.result;
+    };
+    leitor.onerror = function () { reject(new Error('Nao consegui ler o arquivo.')); };
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+async function enviarLogoTroca(id, ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  try {
+    var blob = await reduzirImagem(f);
+    if (modoVitrine) {
+      var l = LOJAS.find(function (x) { return x.id === id; });
+      if (l) l.logo = URL.createObjectURL(blob);
+      fecharEdicao(); pintarLojas(); return toast('Logo atualizada (vitrine).');
+    }
+    var up = await tremIr('/api/gestor/fotos', { method:'POST', body: blob, headers:{ 'Content-Type': blob.type } });
+    var url = up.url || up.chave;
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body:{ loja_id:id, logo:url } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Logo publicada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de logo ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function removerLogaLoja(id) {
+  if (modoVitrine) {
+    var l = LOJAS.find(function (x) { return x.id === id; });
+    if (l) l.logo = null;
+    fecharEdicao(); pintarLojas(); return toast('Logo removida (vitrine).');
+  }
+  try {
+    await tremIr('/api/gestor/lojas/editar', { method:'POST', body:{ loja_id:id, logo:null } });
+    fecharEdicao();
+    await carregarLojas();
+    toast('Logo removida.');
+  } catch (e) { toast(semRota(e) ? 'A rota de logo ainda nao esta publicada no Worker.' : e.message); }
+}
+
+function pintarKpis() {
+  var ativas = LOJAS.filter(function (l) { return l.ativa === undefined || l.ativa; }).length;
+  var abertas = LOJAS.filter(function (l) { return l.aberta; }).length;
+  var pendentes = ENTREGADORES.filter(function (e) { return !e.aprovado; }).length;
+  var semLogo = LOJAS.filter(function (l) { return !l.logo; }).length;
+  $('kpis').innerHTML =
+    '<div class="kpi"><span>Lojas</span><b>' + LOJAS.length + '</b></div>' +
+    '<div class="kpi"><span>Abertas agora</span><b>' + abertas + '</b></div>' +
+    '<div class="kpi"><span>A aprovar</span><b>' + pendentes + '</b></div>' +
+    '<div class="kpi"><span>Sem logo</span><b>' + semLogo + '</b></div>' +
+    '<div class="kpi" style="grid-column:span 2"><span>Ativas</span><b>' + ativas + '</b></div>';
+}
+
+/* ---------- nova loja ---------- */
+function escolherLogoNova(ev) {
+  var f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  reduzirImagem(f).then(function (blob) {
+    logoNova = blob;
+    $('c-logo-box').innerHTML = '<img src="' + URL.createObjectURL(blob) + '" alt="">';
+    $('c-logo-info').textContent = 'Logo pronta: ' + Math.round(blob.size / 1024) + ' KB.';
+  }).catch(function (e) { toast(e.message); });
+}
+function limparLogoNova() {
+  logoNova = null;
+  $('c-logo-input').value = '';
+  $('c-logo-box').innerHTML = '<i class="fa-solid fa-image"></i><span>Enviar logo</span>';
+  $('c-logo-info').textContent = 'Nenhuma logo escolhida.';
+}
+
+async function criarLoja() {
+  var loja = {
+    nome: $('c-loja').value.trim(),
+    categoria: $('c-cat').value,
+    tipo: $('c-tipo').value,
+    plano: ($('c-pacote').value === 'vip' || $('c-pacote').value === 'destaque_serv') ? 'destaque' : 'basico', pacote: $('c-pacote').value,
+    bairro_id: Number($('c-bairro').value)
+  };
+  var planoMeta=(window.TremPlanos&&window.TremPlanos.descricao(loja.pacote))||'';
+  var testeNovo=loja.tipo==='pedido'?30:7;
+  if(planoMeta&&$('c-pacote-descricao'))$('c-pacote-descricao').textContent=planoMeta;
+  if($('c-pacote-hint'))$('c-pacote-hint').textContent='Teste grátis de '+testeNovo+' dias. Sem comissão por venda; apenas mensalidade.';
+  var dono = { nome: $('c-dono').value.trim(), whatsapp: $('c-wa').value.trim(), senha: $('c-senha').value };
+  if (!loja.nome) return toast('Informe o nome da loja.');
+  if (!loja.bairro_id) return toast('Cadastre um bairro antes de criar a loja.');
+  if (!dono.nome || !dono.whatsapp || !dono.senha) return toast('Preencha os dados do responsavel.');
+  if (dono.senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
+
+  try {
+    var url = null;
+    if (logoNova) {
+      var up = await tremIr('/api/gestor/fotos', { method:'POST', body: logoNova, headers:{ 'Content-Type': logoNova.type } });
+      url = up.url || up.chave;
+    }
+    if (url) loja.logo = url;
+    var d = await tremIr('/api/gestor/lojas', { method:'POST', body:{ dono: dono, loja: loja } });
+    ['c-loja','c-dono','c-wa','c-senha'].forEach(function (i) { $(i).value = ''; });
+    limparLogoNova();
+    await carregarLojas();
+    toast('Loja criada (id ' + (d.loja_id || '') + '). Passe o WhatsApp e a senha para o responsavel.');
+    trocarTab('lojas');
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- entregadores ---------- */
+function setVeiculo(v, el) {
+  veiculo = v;
+  ['ch-moto','ch-bike'].forEach(function (i) { $(i).classList.remove('on'); });
+  el.classList.add('on');
+}
+function setAprovado(v, el) {
+  aprovadoNovo = v;
+  ['ch-aprovado','ch-pendente'].forEach(function (i) { $(i).classList.remove('on'); });
+  el.classList.add('on');
+}
+
+async function carregarEntregadores() {
+  if (modoVitrine) { pintarEntregadores(); return; }
+  try {
+    var d = await tremIr('/api/gestor/entregadores');
+    ENTREGADORES = d.entregadores || [];
+    pintarEntregadores(); pintarKpis();
+  } catch (e) { mostrarErro('Nao carreguei os entregadores: ' + esc(e.message)); }
+}
+
+function entregadoresFiltrados() {
+  var q = ($('f-ent').value || '').trim().toLowerCase();
+  return ENTREGADORES.filter(function (e) {
+    if (filtroEnt === 'pendentes' && e.aprovado) return false;
+    if (filtroEnt === 'aprovados' && !e.aprovado) return false;
+    if (filtroEnt === 'loja' && e.origem !== 'loja') return false;
+    if (filtroEnt === 'autonomo' && e.origem === 'loja') return false;
+    if (q) {
+      var alvo = [e.nome, e.whatsapp, e.bairro, e.loja_nome].join(' ').toLowerCase();
+      if (alvo.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function pintarEntregadores() {
+  var caixa = $('lista-entregadores');
+  var lista = entregadoresFiltrados();
+  if (!lista.length) { caixa.innerHTML = tremVazio('fa-motorcycle','Nenhum entregador nesse filtro','Cadastre acima ou tire o filtro.'); return; }
+  caixa.innerHTML = lista.map(function (e) {
+    return '<div class="card">' +
+      '<div class="row between">' +
+        '<button type="button" class="row" style="min-width:0;text-align:left;flex:1;background:transparent;padding:0" onclick="verEntregadorGestor(' + e.id + ')" aria-label="Ver dados de ' + esc(e.nome) + '">' +
+          '<span class="tile ' + (e.aprovado ? 'ok' : '') + '"><i class="fa-solid fa-' + (e.veiculo === 'bicicleta' ? 'bicycle' : 'motorcycle') + '"></i></span>' +
+          '<div style="min-width:0"><div class="bold small ellipsis">' + esc(e.nome) + '</div>' +
+          '<div class="xs muted">' + esc(e.veiculo || '') + ' - ' + esc(e.origem === 'loja' ? ('da loja ' + (e.loja_nome || '')) : 'autonomo') + ' - ' + esc(e.bairro || '') + '</div>' +
+          '<div class="xs muted">' + esc(e.whatsapp || '') + '</div></div>' +
+        '</button>' +
+        '<span class="tag ' + (e.aprovado ? 'ok' : 'bad') + '">' + (e.aprovado ? 'Ativo' : 'Pendente') + '</span>' +
+      '</div>' +
+      '<div class="acoes">' +
+        '<button class="btn btn-' + (e.aprovado ? 'ghost' : 'primary') + ' btn-xs" onclick="aprovar(' + e.id + ',' + (e.aprovado ? 'false' : 'true') + ')">' + (e.aprovado ? 'Suspender' : 'Aprovar') + '</button>' +
+        '<button class="btn btn-ghost btn-xs" onclick="editarEntregadorGestor(' + e.id + ')">Editar</button>' +
+        '<button class="btn btn-ghost btn-xs" onclick="trocarSenhaEntregador(' + e.id + ')">Trocar senha</button>' +
+        '<button class="btn btn-perigo btn-xs" onclick="excluirEntregador(' + e.id + ')">Excluir</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function verEntregadorGestor(id) {
+  var e = ENTREGADORES.find(function (x) { return Number(x.id) === Number(id); });
+  if (!e) return;
+  var campos = [
+    ['Nome','nome'],['WhatsApp','whatsapp'],['E-mail','usuario_email'],['Veículo','veiculo'],['Origem','origem'],['Loja','loja_nome'],['Bairro','bairro'],
+    ['CPF','cpf'],['RG','rg'],['Nascimento','nascimento'],['CEP','cep'],['Rua','rua'],['Número','numero'],['Complemento','complemento'],['Referência','referencia'],
+    ['Cidade','cidade'],['UF','uf'],['Modelo do veículo','modelo_veiculo'],['Placa','placa'],['CNH','cnh_numero'],['Categoria CNH','cnh_categoria'],['EAR','cnh_ear'],
+    ['Contato de emergência','emergencia_nome'],['Telefone de emergência','emergencia_tel'],['Tipo da chave Pix','pix_tipo'],['Chave Pix','pix_chave']
+  ];
+  var html = '<div class="grid2">' + campos.filter(function (x) { return e[x[1]] !== undefined && e[x[1]] !== null && String(e[x[1]]).trim(); }).map(function (x) {
+    return '<div class="card" style="padding:10px"><div class="xs muted">' + x[0] + '</div><b class="small">' + esc(e[x[1]]) + '</b></div>';
+  }).join('') + '</div><p class="xs muted">Consulta somente leitura. Para alterar dados, use o botão Editar no cartão.</p>';
+  abrirEdicao('Dados do entregador', html);
+}
+
+function initFormEntregadorGestor() {
+  var box=$('d-form'); if(!box||box.dataset.ready) return; box.dataset.ready='1';
+  box.innerHTML=(typeof TremCad!=='undefined') ? TremCad.entregadorHTML('d') : '<p class="small muted">Carregando formulário completo...</p>';
+  if(typeof TremCad!=='undefined') TremCad.ligarEntregador('d');
+}
+async function criarEntregador() {
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
+  if (typeof TremCad==='undefined') return toast('Faltou carregar o formulario completo. Recarregue a pagina.');
+  var r=TremCad.lerEntregador('d'); if(r.erro) return toast(r.erro);
+  var dados=Object.assign({},r.dados,{bairro_id:Number($('d-bairro').value)||null,loja_id:Number($('d-loja').value)||null,aprovado:aprovadoNovo});
+  try {
+    await tremIr('/api/gestor/entregadores', { method:'POST', body:dados });
+    $('d-form').innerHTML=''; delete $('d-form').dataset.ready; initFormEntregadorGestor();
+    await carregarEntregadores(); toast('Entregador cadastrado com dados completos.');
+  } catch (e) { toast(semRota(e) ? 'A rota de cadastrar entregador ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function editarEntregadorGestor(id) {
+  var e = ENTREGADORES.find(function(x){return Number(x.id)===Number(id);}); if(!e)return;
+  var nome = prompt('Nome completo:',e.nome||''); if(nome===null)return;
+  var whatsapp = prompt('WhatsApp:',e.whatsapp||''); if(whatsapp===null)return;
+  var bairroId = prompt('ID do bairro (opcional):',e.bairro_id||''); if(bairroId===null)return;
+  if(modoVitrine){e.nome=nome;e.whatsapp=whatsapp;e.bairro_id=Number(bairroId)||e.bairro_id;pintarEntregadores();return toast('Cadastro editado (vitrine).');}
+  try { await tremIr('/api/gestor/entregadores/editar',{method:'POST',body:{usuario_id:id,nome:nome,whatsapp:whatsapp,bairro_id:Number(bairroId)||undefined}}); await carregarEntregadores(); toast('Cadastro atualizado.'); }
+  catch(err){toast(err.message||'Não foi possível editar o cadastro.');}
+}
+
+async function aprovar(id, aprovado) {
+  if (modoVitrine) return toast('No modo vitrine nao grava.');
+  try {
+    await tremIr('/api/gestor/entregadores/aprovar', { method:'POST', body:{ usuario_id:id, aprovado:aprovado } });
+    await carregarEntregadores();
+    toast(aprovado ? 'Entregador aprovado.' : 'Entregador suspenso.');
+  } catch (e) { toast(e.message); }
+}
+
+function trocarSenhaEntregador(id) {
+  var e = ENTREGADORES.find(function (x) { return x.id === id; });
+  if (!e) return;
+  abrirEdicao('Trocar senha de ' + e.nome,
+    '<div class="stack">' +
+      '<input id="senha-nova" class="field" type="password" placeholder="Nova senha (min. 6)">' +
+      '<input id="senha-nova-confirma" class="field" type="password" placeholder="Confirme a nova senha">' +
+      '<div class="row"><button class="btn btn-ghost grow" onclick="fecharEdicao()">Cancelar</button>' +
+      '<button class="btn btn-primary grow" onclick="salvarSenhaEntregador(' + id + ')">Salvar</button></div>' +
+    '</div>');
+}
+
+async function salvarSenhaEntregador(id) {
+  var senha = $('senha-nova').value;
+  if (!senha || senha.length < 6) return toast('A senha precisa ter 6 caracteres ou mais.');
+  if (senha !== $('senha-nova-confirma').value) return toast('As senhas não são iguais.');
+  if (modoVitrine) { fecharEdicao(); return toast('No modo vitrine nao grava.'); }
+  try {
+    await tremIr('/api/gestor/entregadores/senha', { method:'POST', body:{ usuario_id:id, senha:senha } });
+    fecharEdicao();
+    toast('Senha atualizada.');
+  } catch (e) { toast(semRota(e) ? 'A rota de trocar senha ainda nao esta publicada no Worker.' : e.message); }
+}
+
+async function excluirEntregador(id) {
+  var e = ENTREGADORES.find(function (x) { return x.id === id; });
+  if (!confirm('Excluir o entregador "' + ((e && e.nome) || '') + '"?')) return;
+  if (modoVitrine) { ENTREGADORES = ENTREGADORES.filter(function (x) { return x.id !== id; }); pintarEntregadores(); pintarKpis(); return toast('Excluido (vitrine).'); }
+  try {
+    await tremIr('/api/gestor/entregadores/excluir', { method:'POST', body:{ usuario_id:id } });
+    await carregarEntregadores();
+    toast('Entregador excluido.');
+  } catch (e2) { toast(semRota(e2) ? 'A rota de excluir entregador ainda nao esta publicada no Worker.' : e2.message); }
+}
+
+/* ---------- exportar ---------- */
+function baixarCSV(nome, linhas) {
+  var texto = linhas.map(function (l) { return l.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+  var blob = new Blob(['\ufeff' + texto], { type:'text/csv;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+}
+
+function exportarLojas() {
+  var linhas = [['id','loja','categoria','tipo','bairro','plano','aberta','ativa','tem_logo','responsavel','whatsapp']];
+  lojasFiltradas().forEach(function (l) {
+    linhas.push([l.id, l.nome, l.categoria, l.tipo, l.bairro, l.plano, l.aberta ? 'sim' : 'nao',
+      (l.ativa === undefined || l.ativa) ? 'sim' : 'nao', l.logo ? 'sim' : 'nao', l.dono_nome, l.dono_whatsapp]);
+  });
+  baixarCSV('lojas.csv', linhas);
+  toast('CSV das lojas baixado.');
+}
+
+function exportarEntregadores() {
+  var linhas = [['id','nome','whatsapp','veiculo','origem','loja','bairro','aprovado']];
+  entregadoresFiltrados().forEach(function (e) {
+    linhas.push([e.id, e.nome, e.whatsapp, e.veiculo, e.origem, e.loja_nome || '', e.bairro || '', e.aprovado ? 'sim' : 'nao']);
+  });
+  baixarCSV('entregadores.csv', linhas);
+  toast('CSV dos entregadores baixado.');
+}
+</script>
+<script src="trem-temas.js"></script>
+<script src="trem-planos.js"></script>
+<script src="trem-gestor-extras.js"></script>
+
+<!-- ===== INÍCIO: Degradê e enfeites ===== -->
+<script src="trem-enfeites.js"></script>
+<!-- ===== FIM: Degradê e enfeites ===== -->
+<script src="trem-abas-recolher.js"></script>
+</body>
+</html>

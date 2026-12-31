@@ -26,7 +26,7 @@
   /* ---------- service worker (um só registro, mesmo endereço em todas as telas) ---------- */
   function registrarSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    navigator.serviceWorker.register(new URL('sw.js', location.href).href, { updateViaCache: 'none' })
       .then(function (reg) { try { reg.update(); } catch (_) {} })
       .catch(function (e) { try { console.warn('[SW] não registrado', e); } catch (_) {} });
   }

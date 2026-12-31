@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="light" data-theme="light">
+<head>
+<base href="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#00C853">
+<title>App do Entregador | Trem de Tudo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="trem.css">
+<script src="trem-cadastro.js"></script>
+<link rel="icon" type="image/svg+xml" href="splash_trem_de_tudo-v6.svg?v=6">
+<script src="api-v3.js"></script>
+<script src="trem-core.js"></script>
+<script src="trem-senha.js" defer></script>
+<script>
+/* Auto-reparo: se o trem-core nao carregar (cache corrompido do service worker),
+   limpa cache/registros e recarrega uma unica vez. Sem isso a tela fica em branco. */
+(function () {
+  var MARCA = 'trem-reparo-core';
+  if (typeof window.$ === 'function') { try { sessionStorage.removeItem(MARCA); } catch (_) {} return; }
+  try { if (sessionStorage.getItem(MARCA) === '1') return; sessionStorage.setItem(MARCA, '1'); } catch (_) {}
+  (async function () {
+    try { if ('caches' in window) { var ks = await caches.keys(); await Promise.all(ks.map(function (k) { return caches.delete(k); })); } } catch (_) {}
+    try { if (navigator.serviceWorker) { var r = await navigator.serviceWorker.getRegistration(location.href); if (r) await r.unregister(); } } catch (_) {}
+    location.reload();
+  })();
+})();
+</script>
+<link rel="manifest" href="entregador/manifest-entregador.webmanifest">
+<meta name="theme-color" content="#00C853">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entregador | Trem de Tudo">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>.brand-logo-v6{display:block;width:min(190px,54vw);height:56px;object-fit:contain}.brand-sub-v6{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#777);margin-top:-5px}.install-btn{margin-left:2px}.brand-col-v6{display:inline-flex;flex-direction:column;align-items:center;min-width:0}.brand-sub-v6.frase{text-transform:none;letter-spacing:.01em;font-size:11px;white-space:normal;text-align:center;color:#00C853;margin-top:-3px;width:100%}.topbar.brand-grid{grid-template-columns:minmax(0,1fr) auto;align-items:center}.topbar .brand-col-v6{align-items:center}.brand-actions{gap:4px}.brand-actions .iconbtn{flex:none}@media(max-width:480px){.brand-logo-v6{width:min(170px,50vw)}.brand-sub-v6.frase{font-size:10px}}
+.hero-ent{padding:6px 2px 2px}.hero-ent h1{font-size:22px;line-height:1.2;font-weight:800;margin:0 0 4px;color:var(--ink)}.hero-ent p{margin:0;font-size:13px;color:var(--muted)}
+.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perk{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;font-weight:600;color:var(--ink)}.perk i{display:block;font-size:17px;margin-bottom:5px;color:var(--brand,#00C853)}
+.steps{display:flex;align-items:center;gap:6px}.steps .st{flex:1;height:5px;border-radius:9px;background:var(--line)}.steps .st.on{background:var(--brand,#00C853)}
+.step-head{display:flex;justify-content:space-between;align-items:baseline}.step-head b{font-size:15px}.step-head span{font-size:12px;color:var(--muted)}
+.etapa{display:none}.etapa.on{display:flex;flex-direction:column;gap:12px}
+.fgrp{display:flex;flex-direction:column;gap:5px}.fgrp>label{font-size:12px;font-weight:600;color:var(--muted)}.fgrp .opt{font-weight:500;opacity:.8}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pw{position:relative}.pw .field{padding-right:44px}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);width:40px;height:40px;font-size:15px}
+.vcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vcard{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:14px 8px;text-align:center;font-weight:700;font-size:14px}.vcard i{display:block;font-size:24px;margin-bottom:6px}.vcard small{display:block;font-weight:500;font-size:11px;color:var(--muted);margin-top:2px}.vcard.on{border-color:var(--brand,#00C853);box-shadow:0 0 0 3px rgba(0,200,83,.15)}.vcard.on i{color:var(--brand,#00C853)}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.doc{position:relative;border:1.5px dashed var(--line);border-radius:14px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px;font-size:12px;font-weight:600;color:var(--ink);overflow:hidden;cursor:pointer}.doc i{font-size:20px;color:var(--muted)}.doc small{font-weight:500;color:var(--muted);font-size:10.5px}.doc input{display:none}.doc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.doc.ok{border-style:solid;border-color:#2e9e5b}.doc .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;z-index:2}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--muted);line-height:1.4}.ck input{margin-top:2px;width:18px;height:18px;flex:none}
+.resumo{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;font-size:13px}.resumo div{display:flex;justify-content:space-between;gap:10px}.resumo span{color:var(--muted)}.resumo b{text-align:right;word-break:break-word}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.35}.fgrp.err .field{border-color:#d93025}.fgrp .msg{display:none;font-size:11.5px;color:#d93025}.fgrp.err .msg{display:block}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.stbox{display:flex;gap:10px;align-items:flex-start}.stbox i{margin-top:2px}
+.prow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.prow:last-child{border:0}.prow span{color:var(--muted)}.prow b{text-align:right;word-break:break-word}
+.login-msg{display:none;padding:10px 12px;border-radius:10px;background:#fdecea;color:#b3261e;font-size:12.5px;line-height:1.4;border:1px solid #f5c2c0;font-weight:600}
+.login-msg.on{display:block}
+[data-theme="dark"] .login-msg,[data-tema="dark"] .login-msg{background:rgba(220,53,69,.15);color:#ff8a80;border-color:rgba(220,53,69,.3)}
+</style>
+<style>.problema-entrega-opcoes{display:flex;flex-direction:column;gap:8px;margin-top:8px}.problema-entrega-opcoes .row{flex-wrap:wrap;gap:6px}.entrega-problema-aviso{margin:10px 0;padding:10px}.btn-problema-entrega{margin-top:10px;min-height:40px}.conferencia-retirada{margin:12px 0;padding:12px;border:2px solid var(--brand);border-radius:14px;background:var(--brand-soft);color:var(--ink)}.conferencia-retirada>p{margin:4px 0 8px}.entrega-item-check{display:flex;align-items:center;gap:9px;padding:9px 4px;border-top:1px solid var(--line);font-size:14px}.entrega-item-check input{width:20px;height:20px;accent-color:var(--brand);flex:none}.aviso-troco-entrega{margin:8px 0;background:#fff4d6;border:2px solid #f0b429;color:#342400}</style>
+</head>
+<body>
+<script src="trem-splash.js"></script>
+<script src="trem-instalar.js"></script>
+<script src="trem-push.js" defer></script>
+<script src="trem-sino.js" defer></script>
+
+<div class="app">
+
+  <header class="topbar brand-grid" id="topbar">
+    <div class="brand" id="brand"></div>
+    <div class="brand-actions">
+      <button class="iconbtn install-btn hidden" id="btn-instalar-entregador" onclick="__instalarApp()" aria-label="Instalar app"><i class="fa-solid fa-download"></i></button>
+      <button class="iconbtn" onclick="cycleTheme()" aria-label="Alterar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
+  </header>
+
+  <div class="pad stack">
+
+    <!-- ENTRAR / CADASTRAR -->
+    <div id="bloco-entrar" class="stack">
+      <div class="hero-ent" id="hero-ent">
+        <h1>Entregue no seu bairro.<br>Ganhe por corrida.</h1>
+        <p>Cadastro gratuito, de moto ou de bicicleta.</p>
+      </div>
+      <div class="perks" id="perks">
+        <div class="perk"><i class="fa-solid fa-bolt"></i>Corridas perto de você</div>
+        <div class="perk"><i class="fa-solid fa-clock"></i>Você faz seu horário</div>
+        <div class="perk"><i class="fa-solid fa-wallet"></i>Ganhos na tela</div>
+      </div>
+      <div class="card stack" id="card-login">
+        <h2 class="h2">Entrar</h2>
+        <div class="login-msg" id="login-msg" role="alert"></div>
+        <input id="l-wa" class="field" inputmode="numeric" placeholder="WhatsApp (so numeros)" enterkeyhint="next" autocomplete="tel">
+        <div class="pw"><input id="l-senha" class="field" type="password" placeholder="Senha" enterkeyhint="go" autocomplete="current-password"><button type="button" onclick="verSenha('l-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div>
+        <button class="btn btn-primary btn-block" id="btn-entrar" onclick="entrar()">Entrar</button>
+        <button class="btn btn-ghost btn-block" onclick="mostrarCadastro()">Quero ser entregador</button>
+      </div>
+
+      <div class="card stack hidden" id="card-cadastro">
+        <h2 class="h2">Quero ser entregador</h2>
+        <div class="steps" id="steps"><span class="st on"></span><span class="st"></span><span class="st"></span></div>
+        <div class="step-head"><b id="etapa-titulo">Seus dados</b><span id="etapa-num">Passo 1 de 3</span></div>
+
+        <!-- PASSO 1 -->
+        <div class="etapa on" id="etapa-1">
+          <div class="fgrp" id="g-nome"><label>Nome completo</label><input id="c-nome" class="field" autocomplete="name" placeholder="Como está no seu documento"><span class="msg">Informe nome e sobrenome.</span></div>
+          <div class="f2">
+            <div class="fgrp" id="g-cpf"><label>CPF</label><input id="c-cpf" class="field" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><span class="msg">CPF inválido.</span></div>
+            <div class="fgrp" id="g-nasc"><label>Nascimento</label><input id="c-nasc" class="field" type="date"><span class="msg">Precisa ter 18 anos ou mais.</span></div>
+          </div>
+          <div class="fgrp" id="g-wa"><label>WhatsApp</label><input id="c-wa" class="field" inputmode="numeric" placeholder="DDD + número" maxlength="11" autocomplete="tel"><span class="msg">Digite DDD + número (10 ou 11 dígitos).</span></div>
+          <div class="fgrp" id="g-email"><label>E-mail <span class="opt">(obrigatório)</span></label><input id="c-email" class="field" type="email" placeholder="voce@email.com" autocomplete="email"><span class="msg">E-mail inválido.</span></div>
+          <div class="fgrp" id="g-bairro"><label>Bairro onde vai rodar</label><select id="c-bairro" class="field"></select><span class="msg">Escolha o bairro.</span></div>
+          <div class="fgrp" id="g-senha"><label>Senha</label><div class="pw"><input id="c-senha" class="field" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"><button type="button" onclick="verSenha('c-senha',this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button></div><span class="msg">A senha precisa ter 6 caracteres ou mais.</span></div>
+          <div class="fgrp" id="g-senha2"><label>Repita a senha</label><input id="c-senha2" class="field" type="password" placeholder="Digite de novo" autocomplete="new-password"><span class="msg">As senhas não conferem.</span></div>
+        </div>
+
+        <!-- PASSO 2 -->
+        <div class="etapa" id="etapa-2">
+          <div class="label">Como você entrega? <span class="hint">(obrigatório)</span></div>
+          <div class="vcards">
+            <button type="button" class="vcard on" id="ch-moto" onclick="setVeiculo('moto', this)"><i class="fa-solid fa-motorcycle"></i>Moto<small>Precisa de CNH A</small></button>
+            <button type="button" class="vcard" id="ch-bike" onclick="setVeiculo('bicicleta', this)"><i class="fa-solid fa-bicycle"></i>Bicicleta<small>Sem CNH e sem placa</small></button>
+          </div>
+
+          <div class="etapa-sub stack" id="bloco-moto">
+            <div class="f2">
+              <div class="fgrp" id="g-placa"><label>Placa</label><input id="c-placa" class="field" placeholder="ABC1D23" maxlength="8" autocapitalize="characters"><span class="msg">Placa inválida.</span></div>
+              <div class="fgrp" id="g-modelo"><label>Modelo e cor</label><input id="c-modelo" class="field" placeholder="Ex.: CG 160 preta"><span class="msg">Informe o modelo.</span></div>
+            </div>
+            <div class="f2">
+              <div class="fgrp" id="g-cnh"><label>CNH</label><select id="c-cnh" class="field"><option value="">Selecione</option><option value="A">Categoria A</option><option value="AB">Categoria AB</option><option value="outra">Outra / em andamento</option></select><span class="msg">Informe sua CNH.</span></div>
+              <div class="fgrp"><label>Atividade remunerada (EAR)</label><select id="c-ear" class="field"><option value="">Não sei</option><option value="sim">Tem EAR</option><option value="nao">Não tem</option></select></div>
+            </div>
+            <div class="fgrp" id="g-endereco">
+              <label>Endereço completo onde mora *</label>
+              <div class="f2">
+                <input id="c-cep" class="field" inputmode="numeric" maxlength="9" placeholder="CEP" autocomplete="postal-code">
+                <input id="c-uf" class="field" maxlength="2" placeholder="UF" autocomplete="address-level1">
+              </div>
+              <input id="c-rua" class="field" style="margin-top:8px" placeholder="Rua / Avenida" autocomplete="address-line1">
+              <div class="f2" style="margin-top:8px">
+                <input id="c-num" class="field" placeholder="Número (ou S/N)" maxlength="10">
+                <input id="c-compl" class="field" placeholder="Complemento (opcional)" maxlength="60">
+              </div>
+              <div class="f2" style="margin-top:8px">
+                <input id="c-end-bairro" class="field" placeholder="Bairro">
+                <input id="c-cidade" class="field" placeholder="Cidade">
+              </div>
+              <input id="c-ref" class="field" style="margin-top:8px" maxlength="120" placeholder="Ponto de referência (opcional). Ex.: ao lado da padaria, portão azul">
+              <span class="msg">Informe o endereço completo (CEP, rua, número, bairro, cidade e UF).</span>
+            </div>
+          <p class="hint">A CNH precisa estar válida. Se ainda não tem EAR, você pode se cadastrar e o gestor orienta o que falta.</p>
+          </div>
+
+          <div class="etapa-sub stack hidden" id="bloco-bike">
+            <div class="fgrp"><label>Tipo de bicicleta</label><select id="c-biketipo" class="field"><option value="comum">Comum</option><option value="eletrica">Elétrica</option></select></div>
+            <div class="fgrp"><label>Mochila ou bag para entregas?</label><select id="c-bag" class="field"><option value="sim">Tenho</option><option value="nao">Ainda não</option></select></div>
+            <p class="hint">De bicicleta basta um documento com foto. Sem CNH e sem placa.</p>
+          </div>
+        </div>
+
+        <!-- PASSO 3 -->
+        <div class="etapa" id="etapa-3">
+          <div class="label">Documentos <span class="hint">(pode enviar depois, mas agiliza a aprovação)</span></div>
+          <div class="docs" id="docs">
+            <label class="doc" id="doc-selfie"><i class="fa-solid fa-face-smile"></i>Selfie<small>Rosto visível, com luz</small><input type="file" accept="image/*" capture="user" onchange="pegarDoc('selfie',this)"></label>
+            <label class="doc" id="doc-rg"><i class="fa-solid fa-id-card"></i>Documento com foto<small>RG ou CNH, frente</small><input type="file" accept="image/*" onchange="pegarDoc('rg',this)"></label>
+            <label class="doc" id="doc-cnh"><i class="fa-solid fa-address-card"></i>CNH<small>Só para moto</small><input type="file" accept="image/*" onchange="pegarDoc('cnh',this)"></label>
+            <label class="doc" id="doc-crlv"><i class="fa-solid fa-file-lines"></i>Documento da moto<small>CRLV, só para moto</small><input type="file" accept="image/*" onchange="pegarDoc('crlv',this)"></label>
+          </div>
+          <div class="fgrp" style="margin-top:4px"><label>Chave Pix para receber <span class="opt">(opcional agora)</span></label>
+            <div class="f2" style="grid-template-columns:1fr 2fr">
+              <select id="c-pixtipo" class="field"><option value="cpf">CPF</option><option value="telefone">Celular</option><option value="email">E-mail</option><option value="aleatoria">Aleatória</option></select>
+              <input id="c-pix" class="field" placeholder="Sua chave">
+            </div>
+            <span class="hint">A chave precisa estar no seu próprio nome (mesmo CPF do cadastro).</span>
+          </div>
+          <div class="resumo" id="resumo"></div>
+          <label class="ck"><input type="checkbox" id="c-aceite"><span>Confirmo que os dados são verdadeiros e que o gestor do bairro pode analisar meu cadastro.</span></label>
+        </div>
+
+        <div class="nav2">
+          <button class="btn btn-ghost" id="btn-voltar" onclick="voltarEtapa()">Cancelar</button>
+          <button class="btn btn-primary" id="btn-avancar" onclick="avancarEtapa()">Continuar</button>
+        </div>
+        <p class="small muted center">Depois do cadastro, o gestor do bairro analisa e libera seu acesso.</p>
+      </div>
+
+      <div class="notice hidden" id="aviso-vitrine">
+        <i class="fa-solid fa-circle-info"></i>
+        <div><b>Modo vitrine.</b> Sem o endereco do Worker no <code>api-v3.js</code>, o app mostra corridas de exemplo.</div>
+      </div>
+    </div>
+
+    <!-- PAINEL -->
+    <div id="painel" class="stack hidden">
+
+      <div class="notice erro hidden" id="aviso-erro"><i class="fa-solid fa-triangle-exclamation"></i><div id="aviso-erro-texto"></div></div>
+
+      <div class="row between">
+        <div class="row" style="min-width:0">
+          <span class="avatar" id="av-user">E</span>
+          <div style="min-width:0">
+            <div class="xs muted">Entregador</div>
+            <div class="bold ellipsis" id="nome-user">Carregando...</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="sair()">Sair</button>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="grow">
+            <b id="rotulo-disponivel">Fora do ar</b>
+            <div class="small muted" id="texto-disponivel">Fique online para receber chamadas do bairro.</div>
+          </div>
+          <button class="switch" id="sw-disponivel" onclick="alternarDisponivel()" aria-label="Ficar disponivel"><b></b></button>
+        </div>
+      </div>
+
+      <div class="notice hidden" id="aviso-aprovacao">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <div><b>Cadastro em análise.</b> O gestor do bairro vai conferir seus dados e liberar o acesso. Você será avisado. Enquanto isso, já pode explorar o app.</div>
+      </div>
+
+      <div class="kpis two" id="kpis"></div>
+
+      <div class="seg" id="tabs">
+        <button data-tab="disponiveis" onclick="trocarTab('disponiveis')">Disponiveis</button>
+        <button data-tab="minhas" onclick="trocarTab('minhas')">Minhas</button>
+        <button data-tab="ganhos" onclick="trocarTab('ganhos')">Ganhos</button>
+        <button data-tab="perfil" onclick="trocarTab('perfil')">Perfil</button>
+      </div>
+
+      <div class="card" id="card-area">
+        <div class="row between" style="gap:8px">
+          <div class="small"><i class="fa-solid fa-map-location-dot"></i> Atendo: <b id="area-resumo">carregando...</b></div>
+          <button class="btn btn-soft btn-sm" id="area-alterar" onclick="abrirArea()">Alterar</button>
+        </div>
+        <div class="stack hidden" id="area-form" style="margin-top:10px"></div>
+      </div>
+
+      <section id="tab-disponiveis" class="stack">
+        <div class="row between">
+          <h2 class="h2">Corridas disponiveis</h2>
+          <button class="btn btn-soft btn-sm" onclick="carregarCorridas()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <div class="stack" id="lista-corridas"></div>
+      </section>
+
+      <section id="tab-minhas" class="stack hidden">
+        <div class="row between">
+          <h2 class="h2">Corridas comigo</h2>
+          <button class="btn btn-soft btn-sm" onclick="carregarMinhas()"><i class="fa-solid fa-rotate"></i></button>
+        </div>
+        <p class="small muted">Na entrega, peca os 4 digitos ao cliente e confirme aqui.</p>
+        <div class="stack" id="lista-minhas"></div>
+      </section>
+
+      <section id="tab-ganhos" class="stack hidden">
+        <h2 class="h2">Meus ganhos</h2>
+        <div class="card stack" id="card-ganhos"></div>
+        <h3 class="h2">Comprovantes de pagamento</h3>
+        <div class="stack" id="lista-comprovantes"></div>
+      </section>
+
+      <section id="tab-perfil" class="stack hidden">
+        <h2 class="h2">Meu perfil</h2>
+        <div class="card" id="card-perfil"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal da entrega por codigo -->
+<div class="overlay central top hidden" id="entrega-ov">
+  <div class="modal-caixa">
+    <div class="sheet-head"><b class="h2">Confirmar entrega</b><button class="iconbtn" onclick="fecharEntrega()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sheet-body stack">
+      <p class="small muted" id="entrega-info"></p>
+      <div class="digitos">
+        <input id="d1" inputmode="numeric" maxlength="1" aria-label="Digito 1">
+        <input id="d2" inputmode="numeric" maxlength="1" aria-label="Digito 2">
+        <input id="d3" inputmode="numeric" maxlength="1" aria-label="Digito 3">
+        <input id="d4" inputmode="numeric" maxlength="1" aria-label="Digito 4">
+      </div>
+      <label class="btn btn-soft btn-block"><i class="fa-solid fa-camera"></i> Foto opcional de comprovação<input id="foto-entrega-input" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="selecionarFotoEntrega(event)"></label>
+      <p class="xs muted">Use se o cliente pediu para deixar na portaria ou em outro local combinado. Envie a foto para sua proteção e para a conferência da loja.</p>
+      <div class="xs muted" id="foto-entrega-info"></div>
+      <button class="btn btn-primary btn-block" onclick="confirmarEntrega()">Confirmar entrega</button>
+      <p class="small muted center">Sem o codigo do cliente a entrega nao e confirmada. Depois de finalizada, a corrida nao volta atras.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Trem de Tudo - App do Entregador v3
+   Usamos uma IIFE para evitar conflito de variáveis globais (ex: soDigitos)
+   com os arquivos api-v3.js e trem-core.js. Expondo no window apenas
+   as funções necessárias para o onclick="" do HTML.
+   ===================================================================== */
+(function() {
+  'use strict';
+
+  function tremVazio(icone, titulo, texto) {
+    return '<div class="empty"><i class="fa-solid ' + icone + '"></i><div class="bold" style="color:var(--ink)">' + titulo + '</div><div class="small">' + texto + '</div></div>';
+  }
+  function ligarEnter(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } });
+  }
+  function codigoDoPedido(p) { if (!p) return ''; var c = p.codigo_entrega || p.codigo || p.codigoEntrega; return c ? String(c) : ''; }
+  function horarioProblema(s) { if (!s) return ''; var d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(String(s)) ? s : String(s).replace(' ','T')+'Z'); return isNaN(d.getTime()) ? String(s) : d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  function semRota(e) { return !!e && (e.status === 404 || /nao encontrada|n\u00e3o encontrada|not found/i.test(e.message || '')); }
+
+  function tremTk() { return window.api && typeof api.tokenAtual === 'function' ? api.tokenAtual() : ''; }
+  
+  async function tremIr(caminho, opcoes) {
+    opcoes = opcoes || {};
+    var cab = Object.assign({}, opcoes.headers || {});
+    var t = tremTk();
+    if (t) cab.Authorization = 'Bearer ' + t;
+    var corpo = opcoes.body;
+    if (corpo && !(corpo instanceof Blob) && !(corpo instanceof ArrayBuffer)) {
+      cab['Content-Type'] = 'application/json';
+      corpo = JSON.stringify(corpo);
+    }
+    // Sem limite de tempo, uma chamada presa travava a atualização automática.
+    var ctl = new AbortController(), relogio = setTimeout(function () { ctl.abort(); }, 30000);
+    var r;
+    try { r = await fetch(API_URL + caminho, { method: opcoes.method || 'GET', headers: cab, body: corpo, signal: ctl.signal, cache: 'no-store' }); }
+    catch (_) { throw new Error('Sem conexão com o servidor.'); }
+    finally { clearTimeout(relogio); }
+    var d = null; try { d = await r.json(); } catch (_) {}
+    if (!r.ok) { var e = new Error((d && d.erro) || ('Erro ' + r.status)); e.status = r.status; throw e; }
+    return d;
+  }
+
+  /* ---------- estado ---------- */
+  var USUARIO = null, CORRIDAS = [], MINHAS = [], GANHOS = null, REPASSES = [];
+  var MOTIVO_VAZIO = '', disponivel = false, veiculo = 'moto', tab = 'disponiveis', modoVitrine = false, entregaId = null, CHECKLIST_CORRIDAS = {}, fotoComprovanteEntrega = null, fotoComprovanteEntregaId = null;
+
+  var VITRINE = {
+    usuario: { id:7, nome:'Pedro Alves', veiculo:'moto', aprovado:1, origem:'proprio' },
+    corridas: [
+      { id:1051, loja_nome:'Mercearia do Ze', endereco:'Rua das Flores, 142', total_centavos:4068, cliente_nome:'Mariana Silva', status:'Em Preparo' },
+      { id:1052, loja_nome:'Lanchonete Trem Bao', endereco:'Av. Boa Vista, 310', total_centavos:5480, cliente_nome:'Carlos Eduardo', status:'Em Preparo' }
+    ],
+    minhas: [
+      { id:1049, loja_nome:'Padaria Boa Vista', endereco:'Rua Goias, 90', total_centavos:2350, cliente_nome:'Rita Souza', status:'Saiu para Entrega', codigo_entrega:'4821' }
+    ],
+    ganhos: { hoje_centavos:1850, semana_centavos:9640, corridas:6 }
+  };
+
+  /* ---------- helpers de UI/login ---------- */
+  function mostrarMsgLogin(msg) {
+    var el = document.getElementById('login-msg');
+    if (!el) return;
+    if (!msg) { el.textContent = ''; el.classList.remove('on'); return; }
+    el.textContent = String(msg);
+    el.classList.add('on');
+  }
+  function comTimeout(p, ms, msg) {
+    return Promise.race([
+      Promise.resolve(p),
+      new Promise(function (_, rej) {
+        setTimeout(function () { rej(new Error(msg || 'Tempo esgotado.')); }, ms);
+      })
+    ]);
+  }
+  function mensagemDeErro(e) {
+    if (!e) return 'Não consegui entrar.';
+    if (e.status === 401) return 'WhatsApp ou senha incorretos.';
+    if (e.status === 403) return 'Acesso bloqueado. Fale com o gestor.';
+    if (e.status === 404) return 'Serviço de login não encontrado no servidor.';
+    if (e.status >= 500) return 'Servidor indisponível. Tente de novo em instantes.';
+    return (e && (e.message || e.erro || e.error)) || 'Não consegui entrar.';
+  }
+
+  /* ---------- boot ---------- */
+  document.addEventListener('DOMContentLoaded', async function () {
+    try {
+      document.getElementById('brand').innerHTML = '<span class="brand-col-v6"><img class="brand-logo-v6" src="splash_trem_de_tudo-v6.svg" alt="Trem de Tudo"><span class="brand-sub-v6 frase">Tem de tudo quanto é trem, UAI!</span></span>';
+      trocarTab('disponiveis');
+
+      ['l-wa','l-senha'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', function () { mostrarMsgLogin(''); });
+      });
+
+      document.getElementById('c-cpf').addEventListener('input', function () { var d = apenasDigitos(this.value).slice(0, 11); this.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
+      ['c-wa','l-wa'].forEach(function (id) { var el = document.getElementById(id); if(el) el.addEventListener('input', function () { this.value = apenasDigitos(this.value).slice(0, 11); }); });
+      document.getElementById('c-placa').addEventListener('input', function () { this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7); });
+      document.getElementById('c-nasc').max = new Date().toISOString().slice(0, 10);
+      
+      document.querySelectorAll('.fgrp .field').forEach(function (el) { el.addEventListener('input', function () { var g = el.closest('.fgrp'); if (g) g.classList.remove('err'); }); });
+      
+      ligarEnter('l-wa', entrar);
+      ligarEnter('l-senha', entrar);
+
+      var digitos = ['d1','d2','d3','d4'];
+      digitos.forEach(function (id, i) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+          el.value = String(el.value).replace(/\D/g, '').slice(0, 1);
+          if (el.value && i < 3) document.getElementById(digitos[i + 1]).focus();
+          if (i === 3 && el.value) confirmarEntrega();
+        });
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Backspace' && !el.value && i > 0) document.getElementById(digitos[i - 1]).focus();
+          if (ev.key === 'Enter') confirmarEntrega();
+        });
+      });
+      window.addEventListener('scroll', function () { document.getElementById('topbar').classList.toggle('scrolled', window.scrollY > 8); }, { passive:true });
+    } catch (e) {
+      console.error('[boot] falha ao montar UI:', e);
+    }
+
+    if (!window.api || !api.on()) { await carregarBairros(); ligarVitrine(); return; }
+    await carregarBairros();
+    if (!api.temToken()) { document.getElementById('bloco-entrar').classList.remove('hidden'); return; }
+
+    var ok = false;
+    try { ok = await conferirPapel(); } catch (e) { console.error('[boot] conferirPapel:', e); }
+    if (!ok) {
+      try { api.sair(); } catch (_) {}
+      mostrarMsgLogin('Sessão expirada. Entre novamente.');
+      document.getElementById('bloco-entrar').classList.remove('hidden');
+      return;
+    }
+    document.getElementById('bloco-entrar').classList.add('hidden');
+    await carregarTudo();
+    if (USUARIO && api.temToken()) document.getElementById('bloco-entrar').classList.add('hidden');
+  });
+
+  async function conferirPapel() {
+    try {
+      var d = await comTimeout(tremIr('/api/eu'), 10000, 'Servidor demorou.');
+      USUARIO = d && d.usuario || null;
+      if (!USUARIO) return false;
+      var p = String((USUARIO.papel || USUARIO.tipo) || '').toLowerCase();
+      if (p && p !== 'entregador') return false;
+      return true;
+    } catch (e) {
+      console.warn('[conferirPapel] falhou:', e);
+      return false;
+    }
+  }
+
+  /* ---------- bairros (fallback quando a API nao responde) ---------- */
+  var BAIRROS_PADRAO = [
+    { id: 1, nome: 'Centro' },
+    { id: 2, nome: 'Boa Vista' },
+    { id: 3, nome: 'Jardim das Flores' },
+    { id: 4, nome: 'Vila Nova' },
+    { id: 5, nome: 'São José' },
+    { id: 6, nome: 'Santa Rita' }
+  ];
+
+  function pintarBairros(lista) {
+    var html = '<option value="cidade">Cidade inteira (Nova Serrana)</option>';
+    for (var i = 0; i < lista.length; i++) {
+      var b = lista[i] || {};
+      var id = (b.id != null) ? b.id : b.bairro_id;
+      var nome = b.nome || b.name || b.titulo || ('Bairro ' + id);
+      var nomeSeg = (typeof esc === 'function')
+        ? esc(String(nome))
+        : String(nome).replace(/[<>&"]/g, '');
+      html += '<option value="' + id + '">' + nomeSeg + '</option>';
+    }
+    document.getElementById('c-bairro').innerHTML = html;
+  }
+
+  async function carregarBairros() {
+    var lista = null;
+    if (window.api && api.on()) {
+      try {
+        var d = await comTimeout(tremIr('/api/bairros'), 10000, 'Timeout bairros');
+        lista = (d && (d.bairros || d.data)) || null;
+      } catch (e) {
+        console.warn('[carregarBairros] falhou, usando fallback:', e);
+        lista = null;
+      }
+    }
+    if (!lista || !lista.length) lista = BAIRROS_PADRAO;
+    pintarBairros(lista);
+  }
+
+  function ligarVitrine() {
+    modoVitrine = true;
+    USUARIO = VITRINE.usuario;
+    CORRIDAS = VITRINE.corridas.slice();
+    MINHAS = VITRINE.minhas.slice();
+    GANHOS = VITRINE.ganhos;
+    disponivel = true;
+    document.getElementById('aviso-vitrine').classList.remove('hidden');
+    document.getElementById('bloco-entrar').classList.add('hidden');
+    document.getElementById('nome-user').textContent = USUARIO.nome;
+    document.getElementById('av-user').textContent = String(USUARIO.nome).charAt(0).toUpperCase();
+    document.getElementById('painel').classList.remove('hidden');
+    pintarDisponivel(); pintarKpis(); pintarCorridas(); pintarMinhas(); pintarGanhos(); pintarPerfil();
+  }
+
+  var etapa = 1, DOCS = {}, ETAPAS = ['Seus dados','Seu veículo','Documentos e Pix'];
+
+  function mostrarCadastro() {
+    document.getElementById('card-login').classList.add('hidden');
+    document.getElementById('hero-ent').classList.add('hidden'); document.getElementById('perks').classList.add('hidden');
+    document.getElementById('card-cadastro').classList.remove('hidden');
+    irEtapa(1);
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+  function fecharCadastro() {
+    document.getElementById('card-cadastro').classList.add('hidden');
+    document.getElementById('card-login').classList.remove('hidden');
+    document.getElementById('hero-ent').classList.remove('hidden'); document.getElementById('perks').classList.remove('hidden');
+  }
+  function setVeiculo(v, el) {
+    veiculo = v;
+    ['ch-moto','ch-bike'].forEach(function (i) { document.getElementById(i).classList.remove('on'); });
+    el.classList.add('on');
+    document.getElementById('bloco-moto').classList.toggle('hidden', v !== 'moto');
+    document.getElementById('bloco-bike').classList.toggle('hidden', v === 'moto');
+    document.getElementById('doc-cnh').style.display = document.getElementById('doc-crlv').style.display = (v === 'moto') ? '' : 'none';
+  }
+  function verSenha(id, btn) {
+    var el = document.getElementById(id); var ver = el.type === 'password';
+    el.type = ver ? 'text' : 'password';
+    btn.innerHTML = '<i class="fa-solid fa-eye' + (ver ? '-slash' : '') + '"></i>';
+  }
+  function irEtapa(n) {
+    etapa = n;
+    [1,2,3].forEach(function (i) { document.getElementById('etapa-' + i).classList.toggle('on', i === n); });
+    document.querySelectorAll('#steps .st').forEach(function (b, i) { b.classList.toggle('on', i < n); });
+    document.getElementById('etapa-titulo').textContent = ETAPAS[n - 1];
+    document.getElementById('etapa-num').textContent = 'Passo ' + n + ' de 3';
+    document.getElementById('btn-voltar').textContent = n === 1 ? 'Cancelar' : 'Voltar';
+    document.getElementById('btn-avancar').textContent = n === 3 ? 'Enviar cadastro' : 'Continuar';
+    if (n === 3) pintarResumo();
+    setVeiculo(veiculo, document.getElementById(veiculo === 'moto' ? 'ch-moto' : 'ch-bike'));
+  }
+  function voltarEtapa() { if (etapa === 1) fecharCadastro(); else irEtapa(etapa - 1); }
+  function avancarEtapa() {
+    if (!validarEtapa(etapa)) return;
+    if (etapa < 3) { irEtapa(etapa + 1); window.scrollTo({ top:0, behavior:'smooth' }); } else cadastrar();
+  }
+
+  function marcar(id, ok) { document.getElementById(id).classList.toggle('err', !ok); return ok; }
+  function apenasDigitos(v) { return String(v || '').replace(/\D/g, ''); }
+  function cpfValido(c) {
+    c = apenasDigitos(c);
+    if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    for (var t = 9; t < 11; t++) {
+      var soma = 0;
+      for (var i = 0; i < t; i++) soma += Number(c[i]) * (t + 1 - i);
+      var dv = ((soma * 10) % 11) % 10;
+      if (dv !== Number(c[t])) return false;
+    }
+    return true;
+  }
+  function idadeDe(iso) {
+    if (!iso) return 0;
+    var n = new Date(iso + 'T00:00:00'), h = new Date();
+    var i = h.getFullYear() - n.getFullYear();
+    if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) i--;
+    return i;
+  }
+  function placaValida(p) { return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '')); }
+
+  function validarEtapa(n) {
+    var ok = true, primeiro = null;
+    function chk(id, cond) { if (!marcar(id, cond)) { ok = false; if (!primeiro) primeiro = id; } }
+    if (n === 1) {
+      chk('g-nome', document.getElementById('c-nome').value.trim().split(/\s+/).filter(Boolean).length >= 2);
+      chk('g-cpf', cpfValido(document.getElementById('c-cpf').value));
+      var idade = idadeDe(document.getElementById('c-nasc').value);
+      chk('g-nasc', idade >= 18 && idade < 100);
+      var wa = apenasDigitos(document.getElementById('c-wa').value);
+      chk('g-wa', wa.length === 10 || wa.length === 11);
+      var em = document.getElementById('c-email').value.trim();
+      chk('g-email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em));
+      chk('g-bairro', document.getElementById('c-bairro').value === 'cidade' || !!Number(document.getElementById('c-bairro').value));
+      chk('g-senha', document.getElementById('c-senha').value.length >= 6);
+      chk('g-senha2', document.getElementById('c-senha2').value === document.getElementById('c-senha').value && !!document.getElementById('c-senha2').value);
+    }
+    if (n === 2) {
+      var eOk = true;
+      var cepD = document.getElementById('c-cep') ? document.getElementById('c-cep').value.replace(/\D/g,'') : '';
+      var ruaV = document.getElementById('c-rua') ? document.getElementById('c-rua').value.trim() : '';
+      var numV = document.getElementById('c-num') ? document.getElementById('c-num').value.trim() : '';
+      var baiV = document.getElementById('c-end-bairro') ? document.getElementById('c-end-bairro').value.trim() : '';
+      var cidV = document.getElementById('c-cidade') ? document.getElementById('c-cidade').value.trim() : '';
+      var ufV = (document.getElementById('c-uf') ? document.getElementById('c-uf').value.trim() : '').toUpperCase();
+      eOk = cepD.length === 8 && ruaV.length >= 3 && !!numV && baiV.length >= 2 && cidV.length >= 2 && /^[A-Z]{2}$/.test(ufV);
+      chk('g-endereco', eOk);
+    }
+    if (n === 2 && veiculo === 'moto') {
+      chk('g-placa', placaValida(document.getElementById('c-placa').value));
+      chk('g-modelo', document.getElementById('c-modelo').value.trim().length >= 2);
+      chk('g-cnh', !!document.getElementById('c-cnh').value);
+    }
+    if (n === 3 && !document.getElementById('c-aceite').checked) {
+      ok = false;
+      if (!primeiro) primeiro = 'c-aceite';
+    }
+    if (!ok) {
+      if (primeiro) {
+        var el = document.getElementById(primeiro);
+        if (el) {
+          el.scrollIntoView({ behavior:'smooth', block:'center' });
+          var campo = (el.matches && el.matches('input, select, textarea'))
+            ? el : el.querySelector('input, select, textarea');
+          if (campo) setTimeout(function () { campo.focus(); }, 250);
+        }
+      }
+      if (typeof toast === 'function') toast('Confira os campos destacados em vermelho.');
+    }
+    return ok;
+  }
+
+  function pintarResumo() {
+    var l = [
+      ['Nome', document.getElementById('c-nome').value.trim()], 
+      ['WhatsApp', apenasDigitos(document.getElementById('c-wa').value)], 
+      ['Veículo', veiculo === 'moto' ? ('Moto ' + document.getElementById('c-placa').value.toUpperCase()) : 'Bicicleta'],
+      ['Documentos enviados', Object.keys(DOCS).length + ' de ' + (veiculo === 'moto' ? 4 : 2)]
+    ];
+    document.getElementById('resumo').innerHTML = l.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + (window.esc ? esc(x[1]) : x[1]) + '</b></div>'; }).join('');
+  }
+
+  /* fotos: reduz antes de enviar (celular grande = arquivo pesado) */
+  function pegarDoc(chave, input) {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1000, r = Math.min(1, max / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        DOCS[chave] = cv.toDataURL('image/jpeg', 0.7);
+        pintarDoc(chave);
+      };
+      img.onerror = function () { if (typeof toast === 'function') toast('Não consegui ler essa imagem.'); };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  }
+  function pintarDoc(chave) {
+    var box = document.getElementById('doc-' + chave);
+    var velho = box.querySelector('img'); if (velho) velho.remove();
+    var rm = box.querySelector('.rm'); if (rm) rm.remove();
+    box.classList.toggle('ok', !!DOCS[chave]);
+    if (!DOCS[chave]) return;
+    var im = document.createElement('img'); im.src = DOCS[chave]; im.alt = chave; box.appendChild(im);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'rm'; b.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    b.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); delete DOCS[chave]; box.querySelector('input').value = ''; pintarDoc(chave); };
+    box.appendChild(b);
+  }
+
+  function mostrarErro(msg) {
+    var cx = document.getElementById('aviso-erro');
+    if (!cx) return;
+    if (!msg) { cx.classList.add('hidden'); return; }
+    document.getElementById('aviso-erro-texto').innerHTML = msg;
+    cx.classList.remove('hidden');
+  }
+
+  /* ---------- LOGIN ---------- */
+  async function entrar() {
+    console.log('[entrar] chamada');
+    mostrarMsgLogin('');
+
+    var waEl = document.getElementById('l-wa');
+    var senhaEl = document.getElementById('l-senha');
+    var btn = document.getElementById('btn-entrar');
+    var wa = (waEl && waEl.value || '').trim();
+    var senha = (senhaEl && senhaEl.value || '');
+
+    try {
+      if (!wa || !senha) {
+        mostrarMsgLogin('Informe WhatsApp e senha.');
+        if (typeof toast === 'function') toast('Informe WhatsApp e senha.');
+        return;
+      }
+      if (!window.api || typeof api.login !== 'function') {
+        mostrarMsgLogin('Sistema de login não carregado. Recarregue a página.');
+        console.error('[entrar] api.login indisponível. window.api =', window.api);
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
+
+      var u = await comTimeout(api.login('entregador', wa, senha), 20000, 'Login demorou demais. Tente de novo.');
+      console.log('[entrar] resposta api.login:', u);
+
+      if (!u) {
+        var temTok = (typeof api.temToken === 'function') ? api.temToken() : !!tremTk();
+        if (temTok) {
+          try {
+            var me = await comTimeout(tremIr('/api/eu'), 10000, 'Timeout /api/eu');
+            u = me && me.usuario;
+          } catch (err) {
+            console.warn('[entrar] /api/eu após login falhou:', err);
+          }
+        }
+      }
+      if (!u) throw new Error('Login falhou. Verifique WhatsApp e senha.');
+
+      var p = String((u && (u.papel || u.tipo)) || '').toLowerCase();
+      if (p && p !== 'entregador') {
+        try { api.sair(); } catch (_) {}
+        throw new Error('Este acesso não é de entregador.');
+      }
+
+      document.getElementById('bloco-entrar').classList.add('hidden');
+      await carregarTudo();
+      if (typeof toast === 'function') toast('Bem-vindo, ' + (u.nome || 'entregador') + '!');
+    } catch (e) {
+      console.error('[entrar] erro:', e);
+      var msg = mensagemDeErro(e);
+      mostrarMsgLogin(msg);
+      if (typeof toast === 'function') toast(msg);
+      var painelEl = document.getElementById('painel');
+      if (!painelEl || painelEl.classList.contains('hidden')) {
+        var bloco = document.getElementById('bloco-entrar');
+        if (bloco) bloco.classList.remove('hidden');
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Entrar'; }
+    }
+  }
+
+  async function cadastrar() {
+    var moto = veiculo === 'moto';
+    var dados = {
+      papel: 'entregador',
+      nome: document.getElementById('c-nome').value.trim(),
+      whatsapp: apenasDigitos(document.getElementById('c-wa').value),
+      senha: document.getElementById('c-senha').value,
+      bairro_id: document.getElementById('c-bairro').value === 'cidade' ? 0 : Number(document.getElementById('c-bairro').value),
+      veiculo: veiculo,
+      cpf: apenasDigitos(document.getElementById('c-cpf').value),
+      nascimento: document.getElementById('c-nasc').value,
+      email: document.getElementById('c-email').value.trim() || null,
+      placa: moto ? document.getElementById('c-placa').value.toUpperCase().replace(/[^A-Z0-9]/g, '') : null,
+      modelo_veiculo: moto ? document.getElementById('c-modelo').value.trim() : null,
+      cnh_categoria: moto ? document.getElementById('c-cnh').value : null,
+      cnh_ear: moto ? (document.getElementById('c-ear').value || null) : null,
+      bike_tipo: moto ? null : document.getElementById('c-biketipo').value,
+      bike_bag: moto ? null : document.getElementById('c-bag').value,
+      pix_tipo: document.getElementById('c-pix').value.trim() ? document.getElementById('c-pixtipo').value : null,
+      pix_chave: document.getElementById('c-pix').value.trim() || null,
+      documentos: DOCS,
+      cep: (document.getElementById('c-cep') || {}).value || '',
+      rua: document.getElementById('c-rua') ? document.getElementById('c-rua').value : '',
+      numero: document.getElementById('c-num') ? document.getElementById('c-num').value : '',
+      bairro_nome: document.getElementById('c-end-bairro') ? document.getElementById('c-end-bairro').value : '',
+      cidade: document.getElementById('c-cidade') ? document.getElementById('c-cidade').value : '',
+      uf: document.getElementById('c-uf') ? document.getElementById('c-uf').value : '',
+      referencia: document.getElementById('c-ref') ? document.getElementById('c-ref').value.trim() : '',
+      endereco_texto: ''
+    };
+    if (typeof TremCad !== 'undefined') dados.endereco_texto = TremCad.textoEndereco(dados);
+    var btn = document.getElementById('btn-avancar'); btn.disabled = true; btn.textContent = 'Enviando...';
+    try {
+      await tremIr('/api/cadastro', { method:'POST', body: dados });
+      if (typeof toast === 'function') toast('Cadastro enviado! Agora entre com seu WhatsApp e senha.');
+      document.getElementById('l-wa').value = dados.whatsapp;
+      DOCS = {}; ['selfie','rg','cnh','crlv'].forEach(pintarDoc);
+      fecharCadastro();
+    } catch (e) { if (typeof toast === 'function') toast(e.message || 'Não consegui enviar o cadastro.'); }
+    btn.disabled = false; btn.textContent = 'Enviar cadastro';
+  }
+
+  function sair() { try { api.sair(); } catch (_) {} location.reload(); }
+
+  /* ---------- carregarTudo (robusto) ---------- */
+  async function carregarTudo() {
+    mostrarErro('');
+    try {
+      var d = await comTimeout(tremIr('/api/eu'), 15000, 'Servidor demorou.');
+      USUARIO = d && d.usuario || null;
+      if (!USUARIO) throw new Error('Sessão inválida. Entre de novo.');
+
+      var p = String((USUARIO.papel || USUARIO.tipo) || '').toLowerCase();
+      if (p && p !== 'entregador') {
+        try { api.sair(); } catch (_) {}
+        throw new Error('Este acesso não é de entregador.');
+      }
+
+      document.getElementById('nome-user').textContent = USUARIO.nome || 'Entregador';
+      document.getElementById('av-user').textContent = String(USUARIO.nome || 'E').charAt(0).toUpperCase();
+      disponivel = !!USUARIO.disponivel;
+    } catch (e) {
+      console.error('[carregarTudo] erro:', e);
+      var msg = mensagemDeErro(e);
+      mostrarMsgLogin(msg);
+      if (typeof toast === 'function') toast(msg);
+      var bloco = document.getElementById('bloco-entrar');
+      if (bloco) bloco.classList.remove('hidden');
+      var pa = document.getElementById('painel');
+      if (pa) pa.classList.add('hidden');
+      return;
+    }
+
+    var pa2 = document.getElementById('painel');
+    if (pa2) pa2.classList.remove('hidden');
+
+    try {
+      var av = document.getElementById('aviso-aprovacao');
+      if (av) av.classList.toggle('hidden', !!USUARIO.aprovado);
+      pintarDisponivel(); pintarPerfil();
+      carregarArea();
+      await Promise.all([carregarCorridas(), carregarMinhas(), carregarGanhos()]);
+      pintarKpis();
+      iniciarAtualizacaoEntregador();
+    } catch (e) {
+      console.error('[carregarTudo] erro ao renderizar:', e);
+      if (typeof toast === 'function') toast('Erro ao carregar dados. Recarregue.');
+    }
+  }
+
+  function trocarTab(t) {
+    tab = t;
+    ['disponiveis','minhas','ganhos','perfil'].forEach(function (x) { document.getElementById('tab-' + x).classList.toggle('hidden', x !== t); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    if (!modoVitrine) {
+      if (t === 'ganhos') carregarGanhos();
+      else if (t === 'minhas') carregarMinhas();
+      else if (t === 'disponiveis') carregarCorridas();
+    }
+  }
+
+  var _pollEntregadorTimer = null, _pollEntregadorBusy = false;
+  function iniciarAtualizacaoEntregador() {
+    if (_pollEntregadorTimer) return;
+    _pollEntregadorTimer = setInterval(async function () {
+      if (document.hidden || modoVitrine || _pollEntregadorBusy || !tremTk()) return;
+      _pollEntregadorBusy = true;
+      try {
+        // Busca sempre as corridas: o entregador precisa saber que houve chamada
+        // mesmo enquanto está olhando "Minhas corridas" ou "Ganhos".
+        var idsAntes = {};
+        CORRIDAS.forEach(function (p) { idsAntes[String(p.id)] = true; });
+        var calls = [carregarCorridas(), carregarGanhos()];
+        if (tab === 'minhas' || MINHAS.length) calls.push(carregarMinhas());
+        await Promise.all(calls);
+        var novas = CORRIDAS.some(function (p) { return !idsAntes[String(p.id)]; });
+        pintarKpis();
+        if (novas) {
+          try { new Audio('apito-trem.wav').play().catch(function () {}); } catch (_) {}
+          try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
+          if (typeof toast === 'function') toast('Nova corrida disponivel na aba Disponiveis.');
+        }
+      } finally { _pollEntregadorBusy = false; }
+    }, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !modoVitrine && !_pollEntregadorBusy) {
+        if (tab === 'disponiveis') carregarCorridas();
+        if (tab === 'minhas') carregarMinhas();
+        carregarGanhos();
+      }
+    });
+  }
+
+  /* ---------- disponibilidade ---------- */
+  function pintarDisponivel() {
+    document.getElementById('sw-disponivel').classList.toggle('on', disponivel);
+    document.getElementById('rotulo-disponivel').textContent = disponivel ? 'Disponivel para corridas' : 'Fora do ar';
+    document.getElementById('texto-disponivel').textContent = disponivel ? 'Voce esta recebendo chamadas da sua area.' : 'Fique online para receber chamadas da sua area.';
+  }
+
+  async function alternarDisponivel() {
+    var novo = !disponivel;
+    if (modoVitrine) { disponivel = novo; pintarDisponivel(); return toast(novo ? 'Voce esta online' : 'Voce saiu do ar'); }
+    try {
+      await tremIr('/api/entregador/disponivel', { method:'POST', body:{ disponivel: novo } });
+      disponivel = novo;
+      pintarDisponivel();
+      toast(novo ? 'Voce esta online' : 'Voce saiu do ar');
+      if (novo) carregarCorridas();
+    } catch (e) { if (typeof toast === 'function') toast(e.message); }
+  }
+
+  function pintarKpis() {
+    var hoje = GANHOS ? (GANHOS.hoje_centavos || 0) / 100 : 0;
+    var emAndamento = MINHAS.filter(function (p) { return p.status !== 'Concluído'; }).length;
+    document.getElementById('kpis').innerHTML =
+      '<div class="kpi"><span>Em andamento</span><b>' + emAndamento + '</b></div>' +
+      '<div class="kpi"><span>Ganho hoje</span><b style="font-size:18px;margin-top:5px">' + (typeof brl==='function'?brl(hoje):'R$ '+hoje.toFixed(2)) + '</b></div>';
+  }
+
+  /* ---------- area de atendimento ---------- */
+  var AREA = null;
+  async function carregarArea() {
+    try { AREA = await tremIr('/api/entregador/area'); pintarArea(); }
+    catch (e) {
+      // O aviso fica na tela: 404 quer dizer que o Worker publicado é antigo.
+      document.getElementById('area-resumo').textContent = e.status === 404 ? 'falta atualizar o servidor (worker.js)' : 'nao carregou (' + e.message + ')';
+    }
+  }
+  function pintarArea() {
+    var meu = AREA.lista.find(function (b) { return b.id === AREA.meu_bairro_id; });
+    var extras = AREA.bairros.filter(function (id) { return id !== AREA.meu_bairro_id; }).length;
+    document.getElementById('area-alterar').classList.toggle('hidden', !!AREA.da_loja);
+    document.getElementById('area-resumo').textContent = AREA.da_loja ? 'pedidos da minha loja'
+      : AREA.modo === 'cidade' ? 'cidade toda'
+      : AREA.modo === 'escolhidos' ? (meu ? meu.nome + ' + ' + extras + ' bairro(s)' : extras + ' bairro(s)')
+      : 'somente ' + (meu ? meu.nome : 'meu bairro');
+  }
+  function abrirArea() {
+    var f = document.getElementById('area-form');
+    if (!AREA) { carregarArea(); return; }
+    if ( !f.classList.contains('hidden')) { f.classList.add('hidden'); return; }
+    var opcao = function (v, t) { return '<label class="ck"><input type="radio" name="area-modo" value="' + v + '"' + (AREA.modo === v ? ' checked' : '') + ' onchange="mostrarBairrosArea()"> ' + t + '</label>'; };
+    f.innerHTML = (AREA.meu_bairro_id ? opcao('bairro', 'Somente meu bairro') : '') +
+      opcao('escolhidos', AREA.meu_bairro_id ? 'Meu bairro + bairros que eu escolher' : 'Bairros que eu escolher') +
+      opcao('cidade', 'Cidade toda') +
+      '<div class="hidden" id="area-bairros" style="max-height:220px;overflow:auto">' +
+      AREA.lista.filter(function (b) { return b.id !== AREA.meu_bairro_id; }).map(function (b) {
+        return '<label class="entrega-item-check"><input type="checkbox" value="' + b.id + '"' + (AREA.bairros.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.nome) + '</label>';
+      }).join('') + '</div>' +
+      '<button class="btn btn-primary btn-block" onclick="salvarArea(this)">Salvar area</button>';
+    f.classList.remove('hidden');
+    mostrarBairrosArea();
+  }
+  function mostrarBairrosArea() {
+    var m = document.querySelector('input[name="area-modo"]:checked');
+    document.getElementById('area-bairros').classList.toggle('hidden', !m || m.value !== 'escolhidos');
+  }
+  async function salvarArea(btn) {
+    var m = document.querySelector('input[name="area-modo"]:checked');
+    if (!m) return toast('Escolha uma opcao.');
+    var ids = Array.prototype.map.call(document.querySelectorAll('#area-bairros input:checked'), function (x) { return Number(x.value); });
+    btn.disabled = true;
+    try {
+      AREA = await tremIr('/api/entregador/area', { method:'POST', body:{ modo: m.value, bairros: ids } });
+      document.getElementById('area-form').classList.add('hidden');
+      pintarArea(); toast('Area salva.');
+      await carregarCorridas();
+    } catch (e) { toast(e.message); }
+    btn.disabled = false;
+  }
+
+  /* ---------- corridas disponiveis ---------- */
+  async function carregarCorridas() {
+    if (modoVitrine) { pintarCorridas(); return; }
+    try {
+      var d = await tremIr('/api/entregador/corridas');
+      CORRIDAS = d.corridas || [];
+      MOTIVO_VAZIO = d.motivo || '';
+      pintarCorridas();
+    } catch (e) {
+      document.getElementById('lista-corridas').innerHTML = tremVazio('fa-triangle-exclamation', 'Nao carregou as corridas', (typeof esc==='function'?esc(e.message):e.message));
+    }
+  }
+
+  function botaoLoja(c) {
+    var destino = c.loja_endereco || c.loja_gps;
+    if (!destino) return '<p class="xs muted" style="margin-top:8px">Loja sem endereco cadastrado.</p>';
+    return (c.loja_endereco ? '<p class="small muted"><i class="fa-solid fa-store"></i> Coleta: ' + (typeof esc==='function'?esc(c.loja_endereco):c.loja_endereco) + '</p>' : '') +
+      '<a class="btn btn-soft btn-sm btn-block" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destino) + '"><i class="fa-solid fa-store"></i> 1. Ir ate a loja</a>';
+  }
+  function botoesMapa(c) {
+    var txt = (c.endereco || '') + ((c.referencia || c.endereco_ref) ? ' perto de ' + (c.referencia || c.endereco_ref) : '');
+    if (!txt.trim()) return '';
+    var q = encodeURIComponent(txt.trim());
+    var g = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
+    var wz = 'https://waze.com/ul?q=' + q + '&navigate=yes';
+    return '<div class="row" style="gap:8px;margin-top:8px"><a class="btn btn-soft btn-sm grow" target="_blank" rel="noopener" href="' + g + '"><i class="fa-solid fa-location-arrow"></i> Google Maps</a><a class="btn btn-soft btn-sm grow" target="_blank" rel="noopener" href="' + wz + '"><i class="fa-brands fa-waze"></i> Waze</a></div>';
+  }
+  function pintarCorridas() {
+    var caixa = document.getElementById('lista-corridas');
+    if (!CORRIDAS.length) {
+      caixa.innerHTML = tremVazio('fa-motorcycle', 'Nenhuma corrida agora', MOTIVO_VAZIO || 'Assim que uma loja despachar um pedido, ele aparece aqui.');
+      return;
+    }
+    caixa.innerHTML = CORRIDAS.map(function (c) {
+      return '<div class="card">' +
+        '<div class="row between"><b>#' + c.id + ' - ' + (typeof esc==='function'?esc(c.loja_nome || 'Loja'):c.loja_nome) + '</b>' +
+        '<span class="tag brand">' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</span></div>' +
+        '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
+        (c.devolvida_por_mim ? '<div class="notice"><i class="fa-solid fa-arrow-rotate-left"></i><div><b>Você devolveu esta corrida</b><div class="xs">Se já resolveu o problema e ninguém a aceitou, pode pegá-la novamente.</div></div></div>' : '') +
+        '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
+        (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
+        ((c.referencia || c.endereco_ref) ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.referencia || c.endereco_ref):(c.referencia || c.endereco_ref)) + '</p>' : '') +
+        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        (c.distancia_km != null ? '<p class="small"><i class="fa-solid fa-route"></i> Loja a ' + c.distancia_km.toFixed(1) + ' km de voce (linha reta)</p>' : '') +
+        botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
+        (c.liberada_para_aceite ? '<button class="btn btn-primary btn-block" style="margin-top:12px" onclick="aceitar(' + c.id + ')">' + (c.devolvida_por_mim?'Retomar minha corrida':'Aceitar corrida') + '</button>' : '<div class="notice" style="margin-top:12px"><i class="fa-solid fa-hourglass-half"></i><div><b>'+(c.pagamento_status==='recusado'?'Pagamento recusado pela loja':'Aguardando confirmação do pagamento pela loja')+'</b><div class="xs">'+(c.pagamento_status==='recusado'?'A loja precisa corrigir ou confirmar o pagamento antes do aceite.':'A corrida ficará disponível para aceite assim que a loja confirmar.')+'</div></div></div>') +
+      '</div>';
+    }).join('');
+  }
+
+  async function aceitar(id) {
+    if (modoVitrine) { if (typeof toast === 'function') toast('No modo vitrine nao aceita corrida.'); return; }
+    if (USUARIO && !USUARIO.aprovado) { if (typeof toast === 'function') toast('Seu cadastro ainda esta em analise.'); return; }
+    try {
+      await tremIr('/api/entregador/aceitar', { method:'POST', body:{ pedido_id: id } });
+      if (typeof toast === 'function') toast('Corrida aceita. Boa entrega!');
+      trocarTab('minhas');
+      await Promise.all([carregarCorridas(), carregarMinhas()]);
+      pintarKpis();
+    } catch (e) { if (typeof toast === 'function') toast(e.message); }
+  }
+
+  /* ---------- minhas corridas ---------- */
+  async function carregarMinhas() {
+    if (modoVitrine) { pintarMinhas(); return; }
+    try {
+      var d = await tremIr('/api/entregador/minhas');
+      MINHAS = d.corridas || [];
+    } catch (e) {
+      MINHAS = [];
+      document.getElementById('lista-minhas').innerHTML = tremVazio('fa-triangle-exclamation', 'Nao carregou as suas corridas', (typeof esc==='function'?esc(e.message):e.message));
+      return;
+    }
+    pintarMinhas();
+    pintarKpis();
+  }
+
+  function pintarMinhas() {
+    var caixa = document.getElementById('lista-minhas');
+    if (!MINHAS.length) {
+      caixa.innerHTML = tremVazio('fa-box', 'Nenhuma corrida sua', 'Aceite uma corrida na aba Disponiveis.');
+      return;
+    }
+    caixa.innerHTML = MINHAS.map(function (c) {
+      var entregue = c.status === 'Concluído';
+      var saiu = c.status === 'Saiu para Entrega';
+      var codigo = codigoDoPedido(c);
+      var acao = entregue
+        ? '<span class="small muted">Entrega concluida</span>'
+        : (saiu
+          ? '<button class="btn btn-primary btn-sm" onclick="abrirEntrega(' + c.id + ')">Confirmar entrega</button>'
+          : '<button class="btn btn-primary btn-sm" onclick="mudarStatus(' + c.id + ', \'Saiu para Entrega\')">Sai para entrega</button>');
+      return '<div class="card ' + (entregue ? 'fim' : '') + '">' +
+        '<div class="row between"><b>#' + c.id + ' - ' + (typeof esc==='function'?esc(c.loja_nome || 'Loja'):c.loja_nome) + '</b>' +
+        '<span class="tag ' + (entregue ? 'ok' : 'brand') + '">' + (typeof esc==='function'?esc(c.status):c.status) + '</span></div>' +
+        '<p class="small muted" style="margin-top:8px"><i class="fa-solid fa-location-dot"></i> ' + (typeof esc==='function'?esc(c.endereco || ''):c.endereco) + '</p>' +
+        '<p class="small muted"><i class="fa-solid fa-user"></i> ' + (typeof esc==='function'?esc(c.cliente_nome || 'Cliente'):c.cliente_nome) + '</p>' +
+        (c.endereco_ref ? '<p class="small muted"><i class="fa-solid fa-flag"></i> ' + (typeof esc==='function'?esc(c.endereco_ref):c.endereco_ref) + '</p>' : '') +
+        (c.cor_casa ? '<p class="small muted"><i class="fa-solid fa-house"></i> ' + (typeof esc==='function'?esc(c.cor_casa):c.cor_casa) + '</p>' : '') +
+        (c.pagamento==='Dinheiro' ? '<div class="notice aviso-troco-entrega"><i class="fa-solid fa-money-bill-wave"></i><div><b>Dinheiro na entrega</b><div class="small">Levar troco para <strong>'+brl((c.troco_para_centavos||0)/100)+'</strong></div></div></div>' : '') +
+        botaoLoja(c) + '<p class="xs muted" style="margin-top:8px">2. Entrega no cliente:</p>' + botoesMapa(c) +
+        (!entregue && c.entrega==='entrega' && c.itens && c.itens.length ? '<div class="conferencia-retirada"><b><i class="fa-solid fa-clipboard-check"></i> Conferir na retirada</b><p class="xs">Marque cada item com a loja antes de sair. Isso ajuda a não esquecer itens do pedido para trás.</p>'+c.itens.map(function(i){var key=String(i.id||i.produto_id||i.nome),checked=!!(CHECKLIST_CORRIDAS[c.id]&&CHECKLIST_CORRIDAS[c.id][key]);return '<label class="entrega-item-check"><input type="checkbox" '+(checked?'checked':'')+' onchange="marcarItemRetirada('+c.id+',\''+esc(key)+'\',this.checked)"><span><b>'+(i.qty||1)+'×</b> '+esc(i.nome||'Item')+'</span></label>';}).join('')+'</div>' : '') +
+        (!entregue ? '<button type="button" class="btn btn-ghost btn-sm" onclick="alternarDevolverCorrida('+c.id+')"><i class="fa-solid fa-arrow-rotate-left"></i> Devolver corrida à fila</button><div class="problema-entrega-opcoes hidden" id="devolver-corrida-'+c.id+'"><span class="xs muted">Escolha o motivo para avisar a loja, o cliente e o gestor:</span><div class="row wrap"><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'pneu\')">Pneu furou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'bateria\')">Bateria acabou</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'transito\')">Trânsito travado</button><button type="button" class="btn btn-soft btn-xs" onclick="devolverCorrida('+c.id+',\'outro\')">Outro motivo</button></div></div>' : '') +
+        (entregue ? '' :
+          '<div class="codigo-box">' +
+            '<div><div class="xs muted">Codigo do cliente</div><b class="small">Peca os 4 digitos na porta</b></div>' +
+            (codigo ? '<span class="codigo">' + (typeof esc==='function'?esc(codigo):codigo) + '</span>' : '<span class="xs muted">Aparece ao sair para entrega</span>') +
+          '</div>') +
+        (!entregue ? (c.problema_entregador ? '<div class="notice entrega-problema-aviso"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Problema avisado: '+esc(c.problema_entregador.descricao)+'</b><div class="xs">Registrado em '+esc(horarioProblema(c.problema_entregador.criado_em))+'</div></div></div>' : '') +
+          '<button type="button" class="btn btn-ghost btn-sm btn-problema-entrega" onclick="alternarProblemaEntrega('+c.id+')"><i class="fa-solid fa-circle-exclamation"></i> Tive um problema</button>'+
+          '<div class="problema-entrega-opcoes hidden" id="problema-entrega-'+c.id+'"><span class="xs muted">Escolha o motivo para avisar a loja e o gestor:</span><div class="row wrap">'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'cliente_nao_atendeu\')">Cliente não atendeu</button>'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'endereco_incompleto\')">Endereço incompleto</button>'+
+            '<button type="button" class="btn btn-soft btn-xs" onclick="avisarProblemaEntrega('+c.id+',\'loja_atrasou\')">Loja atrasou</button>'+
+          '</div></div>' : '') +
+        (saiu ? '<label class="btn btn-soft btn-sm" style="margin-top:8px"><i class="fa-solid fa-camera"></i> Anexar foto opcional<input type="file" accept="image/jpeg,image/png,image/webp" hidden data-pedido="'+c.id+'" onchange="selecionarFotoEntrega(event)"></label><div class="xs muted" id="foto-entrega-lista-info-'+c.id+'">'+(fotoComprovanteEntregaId===Number(c.id)?'Foto pronta para anexar ao confirmar.':'Use se deixar o pedido na portaria; a foto fica como comprovante para sua proteção e da loja.')+'</div>' : '') +
+        '<div class="row between sep"><b>' + (typeof brl==='function'?brl((c.total_centavos || 0) / 100):'R$ '+(c.total_centavos/100).toFixed(2)) + '</b>' + acao + '</div>' +
+        (entregue ? '<div class="xs muted center" style="margin-top:8px">Finalizada. Esta corrida nao volta atras.</div>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function alternarProblemaEntrega(id) {
+    var box=document.getElementById('problema-entrega-'+id);
+    if(box)box.classList.toggle('hidden');
+  }
+  function marcarItemRetirada(id,key,checked){if(!CHECKLIST_CORRIDAS[id])CHECKLIST_CORRIDAS[id]={};CHECKLIST_CORRIDAS[id][key]=!!checked;}
+  function alternarDevolverCorrida(id){var box=document.getElementById('devolver-corrida-'+id);if(box)box.classList.toggle('hidden');}
+  async function devolverCorrida(id,motivo){if(modoVitrine)return toast('A devolução fica disponível no app conectado.');try{await tremIr('/api/entregador/devolver',{method:'POST',body:{pedido_id:id,motivo:motivo}});await Promise.all([carregarMinhas(),carregarCorridas()]);trocarTab('disponiveis');toast('Corrida devolvida à fila. Loja, cliente e gestor foram avisados.');}catch(e){toast(e.message||'Não consegui devolver a corrida.');}}
+  async function avisarProblemaEntrega(id,motivo) {
+    var c=MINHAS.find(function(x){return Number(x.id)===Number(id)});
+    if(!c)return toast('Corrida não encontrada. Atualize a lista.');
+    if(modoVitrine){c.problema_entregador={descricao:({cliente_nao_atendeu:'Cliente não atendeu',endereco_incompleto:'Endereço incompleto',loja_atrasou:'Loja atrasou'})[motivo],criado_em:new Date().toLocaleString('pt-BR')};pintarMinhas();return toast('Problema registrado na demonstração.');}
+    try{await tremIr('/api/entregador/problema',{method:'POST',body:{pedido_id:id,motivo:motivo}});await carregarMinhas();toast('Aviso registrado. A loja e o gestor foram notificados.');}
+    catch(e){toast(e.message||'Não consegui registrar o problema.');}
+  }
+
+  async function mudarStatus(id, status) {
+    if(status==='Saiu para Entrega'){
+      var corrida=MINHAS.find(function(x){return Number(x.id)===Number(id)}),pendentes=(corrida&&corrida.itens||[]).filter(function(i){var k=String(i.id||i.produto_id||i.nome);return !(CHECKLIST_CORRIDAS[id]&&CHECKLIST_CORRIDAS[id][k]);});
+      if(pendentes.length)return toast('Confira e marque todos os itens com a loja antes de sair.');
+    }
+    if (modoVitrine) {
+      var c = MINHAS.find(function (x) { return x.id === id; });
+      if (c) { c.status = status; if (!codigoDoPedido(c)) c.codigo_entrega = '4821'; }
+      pintarMinhas(); pintarKpis();
+      return toast('Corrida #' + id + ': ' + status);
+    }
+    try {
+      await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: id, status: status } });
+      await Promise.all([carregarMinhas(), carregarGanhos()]);
+      if (typeof toast === 'function') toast('Corrida #' + id + ': ' + status);
+    } catch (e) { if (typeof toast === 'function') toast(e.message); }
+  }
+
+  /* ---------- entrega por codigo ---------- */
+  function abrirEntrega(id) {
+    entregaId = id;
+    if(fotoComprovanteEntregaId!==null&&Number(fotoComprovanteEntregaId)!==Number(id)){fotoComprovanteEntrega=null;fotoComprovanteEntregaId=null;}
+    var fotoInput=document.getElementById('foto-entrega-input'),fotoInfo=document.getElementById('foto-entrega-info');if(fotoInput)fotoInput.dataset.pedido=id;if(fotoInfo)fotoInfo.textContent=fotoComprovanteEntregaId===Number(id)?'Foto pronta para anexar ao confirmar.':'';
+    var c = MINHAS.find(function (x) { return x.id === id; });
+    document.getElementById('entrega-info').innerHTML = 'Corrida #' + id + ' - ' + (typeof esc==='function'?esc((c && c.cliente_nome) || 'Cliente'):c.cliente_nome) +
+      '. Peca os 4 digitos que o cliente recebeu no pedido.';
+    ['d1','d2','d3','d4'].forEach(function (x) { document.getElementById(x).value = ''; });
+    document.getElementById('entrega-ov').classList.remove('hidden');
+    setTimeout(function () { document.getElementById('d1').focus(); }, 120);
+  }
+  function fecharEntrega() { entregaId = null; document.getElementById('entrega-ov').classList.add('hidden'); }
+
+  async function confirmarEntrega() {
+    if (!entregaId) return;
+    var digitado = ['d1','d2','d3','d4'].map(function (x) { return (document.getElementById(x).value || '').trim(); }).join('');
+    if (digitado.length !== 4) return toast('Digite os 4 digitos do codigo.');
+
+    if (modoVitrine) {
+      var c = MINHAS.find(function (x) { return x.id === entregaId; });
+      if (c && codigoDoPedido(c) && codigoDoPedido(c) !== digitado) return toast('Codigo incorreto. Confira com o cliente.');
+      if (c) c.status = 'Concluído';
+      fecharEntrega(); pintarMinhas(); pintarKpis();
+      return toast('Entrega confirmada (vitrine).');
+    }
+
+    try {
+      await tremIr('/api/entregador/status', { method:'POST', body:{ pedido_id: entregaId, status:'Concluído', codigo: digitado } });
+      var erroFoto='';if(fotoComprovanteEntrega)try{await tremIr('/api/entregador/comprovante?pedido_id='+encodeURIComponent(entregaId),{method:'POST',body:fotoComprovanteEntrega,headers:{'Content-Type':fotoComprovanteEntrega.type||'image/jpeg'}});}catch(eFoto){erroFoto=eFoto.message||'foto não enviada';}
+      fotoComprovanteEntrega=null;fotoComprovanteEntregaId=null;var fi=document.getElementById('foto-entrega-input'),ft=document.getElementById('foto-entrega-info');if(fi)fi.value='';if(ft)ft.textContent='';
+      fecharEntrega();
+      await Promise.all([carregarMinhas(), carregarCorridas(), carregarGanhos()]);
+      if (typeof toast === 'function') toast(erroFoto?'Entrega confirmada; não consegui anexar a foto: '+erroFoto:'Entrega confirmada. Bom trabalho!');
+    } catch (e) {
+      if (e.status === 409 || /codigo/i.test(e.message || '')) { if (typeof toast === 'function') toast('Codigo incorreto. Peca ao cliente para conferir.'); }
+      else if (semRota(e)) { if (typeof toast === 'function') toast('A rota de confirmar entrega ainda nao esta publicada no Worker.'); }
+      else { if (typeof toast === 'function') toast(e.message); }
+    }
+  }
+  function selecionarFotoEntrega(ev){var f=ev.target.files&&ev.target.files[0],pedido=Number(ev.target.dataset.pedido||entregaId)||null,info=document.getElementById('foto-entrega-info'),lista=pedido&&document.getElementById('foto-entrega-lista-info-'+pedido);if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type))return toast('Escolha uma foto JPEG, PNG ou WebP.');if(f.size>6*1024*1024)return toast('A foto precisa ter até 6 MB.');fotoComprovanteEntrega=f;fotoComprovanteEntregaId=pedido;if(info)info.textContent='Foto pronta: '+f.name+' · será anexada ao confirmar.';if(lista)lista.textContent='Foto pronta para anexar ao confirmar.';}
+
+  /* ---------- perfil ---------- */
+  function pintarPerfil() {
+    var u = USUARIO || {}, l = [];
+    function add(r, v) { if (v) l.push('<div class="prow"><span>' + r + '</span><b>' + (typeof esc==='function'?esc(String(v)):v) + '</b></div>'); }
+    add('Nome', u.nome); add('WhatsApp', u.whatsapp);
+    add('Veículo', u.veiculo === 'bicicleta' ? 'Bicicleta' : (u.veiculo ? 'Moto' : ''));
+    add('Placa', u.placa); add('Bairro', u.bairro);
+    add('Pix', u.pix_chave ? ((u.pix_tipo || 'Chave') + ': ' + u.pix_chave) : '');
+    l.push('<div class="prow"><span>Situação</span><span class="tag ' + (u.aprovado ? 'ok' : 'brand') + '">' + (u.aprovado ? 'Ativo' : 'Em análise') + '</span></div>');
+    document.getElementById('card-perfil').innerHTML = l.join('');
+  }
+
+  /* ---------- ganhos ---------- */
+  async function carregarGanhos() {
+    if (modoVitrine) { pintarGanhos(); pintarComprovantes(); return; }
+    try {
+      var res = await Promise.all([tremIr('/api/entregador/ganhos'),tremIr('/api/entregador/repasses')]), d=res[0];
+      GANHOS = {
+        hoje_centavos: (d.hoje && Number(d.hoje.centavos)) || 0,
+        semana_centavos: (d.semana && Number(d.semana.centavos)) || 0,
+        corridas: (d.semana && Number(d.semana.entregas)) || 0
+      };
+      REPASSES = res[1].repasses || [];
+    } catch (e) {
+      GANHOS = null;
+      document.getElementById('card-ganhos').innerHTML = '<p class="small muted">' + (typeof esc==='function'?esc(e.message):e.message) + '</p>';
+      return;
+    }
+    pintarGanhos();
+    pintarComprovantes();
+    pintarKpis();
+  }
+
+  function pintarComprovantes() {
+    var el=document.getElementById('lista-comprovantes'); if(!el)return;
+    if(!REPASSES.length){el.innerHTML='<p class="small muted">Nenhum comprovante aguardando confirmação.</p>';return;}
+    var grupos={}; REPASSES.forEach(function(r){var k=r.repasse_comprovante;if(!grupos[k])grupos[k]={ids:[],loja:r.loja_nome,total:0,data:r.repasse_em};grupos[k].ids.push(r.pedido_id);grupos[k].total+=Number(r.taxa_entregador_centavos)||0;});
+    el.innerHTML=Object.keys(grupos).map(function(k){var g=grupos[k],ids=g.ids.join(',');return '<article class="card stack"><div class="row between"><b>'+ (typeof esc==='function'?esc(g.loja):g.loja) +'</b><b>'+(typeof brl==='function'?brl(g.total/100):'R$ '+(g.total/100).toFixed(2))+'</b></div><div class="xs muted">'+g.ids.length+' corrida(s) · enviado em '+(typeof esc==='function'?esc(String(g.data||'').slice(0,10)):String(g.data||'').slice(0,10))+' · disponível por 30 dias</div><button class="btn btn-soft btn-block btn-sm" onclick="verComprovanteRepasse('+g.ids[0]+',\''+ids+'\')"><i class="fa-solid fa-eye"></i> Visualizar comprovante</button></article>';}).join('');
+  }
+
+  async function verComprovanteRepasse(id, idsTxt) {
+    try {
+      var r=await fetch(api.URL()+'/api/entregador/repasses/comprovante?pedido_id='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+api.tokenAtual()},cache:'no-store'});
+      if(!r.ok){var er={};try{er=await r.json()}catch(_){}throw new Error(er.erro||'Não foi possível abrir o comprovante.');}
+      var url=URL.createObjectURL(await r.blob()), ov=document.getElementById('repasse-comprovante-ov');
+      if(!ov){ov=document.createElement('div');ov.id='repasse-comprovante-ov';ov.className='overlay central top';ov.style.cssText='z-index:14000;display:flex';document.body.appendChild(ov);}
+      ov.innerHTML='<div class="modal-caixa"><div class="sheet-head"><b class="h2">Comprovante de pagamento</b><button class="iconbtn" onclick="fecharComprovanteRepasse()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="sheet-body stack"><img src="'+url+'" alt="Comprovante enviado pela loja" draggable="false" oncontextmenu="return false" style="display:block;max-width:100%;max-height:58dvh;object-fit:contain;margin:auto;user-select:none;-webkit-touch-callout:none;pointer-events:none"><p class="small muted center">Confira o comprovante. Ao confirmar, o repasse será marcado como recebido.</p><button class="btn btn-primary btn-block" onclick="confirmarComprovanteRepasse(\''+idsTxt+'\')">Confirmar que recebi</button><button class="btn btn-ghost btn-block" onclick="fecharComprovanteRepasse()">Fechar</button></div></div>';
+      ov.dataset.blob=url;
+    } catch(e){if(typeof toast==='function')toast(e.message||'Não foi possível abrir o comprovante.');}
+  }
+  function fecharComprovanteRepasse(){var ov=document.getElementById('repasse-comprovante-ov');if(!ov)return;if(ov.dataset.blob)URL.revokeObjectURL(ov.dataset.blob);ov.remove();}
+  async function confirmarComprovanteRepasse(idsTxt){var ids=String(idsTxt).split(',').map(Number).filter(Boolean);try{var r=await tremIr('/api/entregador/repasses/confirmar',{method:'POST',body:{pedido_ids:ids}});fecharComprovanteRepasse();await carregarGanhos();if(typeof toast==='function')toast('Pagamento confirmado.');}catch(e){if(typeof toast==='function')toast(e.message||'Não foi possível confirmar.');}}
+
+  function pintarGanhos() {
+    if (!GANHOS) return;
+    document.getElementById('card-ganhos').innerHTML =
+      '<div class="row between"><span class="muted">Hoje</span><b>' + (typeof brl==='function'?brl((GANHOS.hoje_centavos || 0) / 100):'R$ '+(GANHOS.hoje_centavos/100).toFixed(2)) + '</b></div>' +
+      '<div class="row between"><span class="muted">Ultimos 7 dias</span><b>' + (typeof brl==='function'?brl((GANHOS.semana_centavos || 0) / 100):'R$ '+(GANHOS.semana_centavos/100).toFixed(2)) + '</b></div>' +
+      '<div class="row between" style="padding-top:10px;margin-top:4px;border-top:1px solid var(--line)"><span class="muted">Entregas nos ultimos 7 dias</span><b>' + (GANHOS.corridas || 0) + '</b></div>' +
+      '<p class="small muted">Soma da taxa de entrega de cada corrida concluida.</p>';
+  }
+
+  /* -------------------------------------------------------------------
+     EXPORTANDO FUNÇÕES PARA O ESCOPO GLOBAL (window)
+     Necessário porque o HTML usa onclick="funcao()"
+     ------------------------------------------------------------------- */
+  window.verSenha = verSenha;
+  window.entrar = entrar;
+  window.mostrarCadastro = mostrarCadastro;
+  window.setVeiculo = setVeiculo;
+  window.pegarDoc = pegarDoc;
+  window.voltarEtapa = voltarEtapa;
+  window.avancarEtapa = avancarEtapa;
+  window.sair = sair;
+  window.alternarDisponivel = alternarDisponivel;
+  window.trocarTab = trocarTab;
+  window.carregarCorridas = carregarCorridas;
+  window.carregarMinhas = carregarMinhas;
+  window.aceitar = aceitar;
+  window.abrirArea = abrirArea;
+  window.mostrarBairrosArea = mostrarBairrosArea;
+  window.salvarArea = salvarArea;
+  window.mudarStatus = mudarStatus;
+  window.alternarProblemaEntrega = alternarProblemaEntrega;
+  window.avisarProblemaEntrega = avisarProblemaEntrega;
+  window.marcarItemRetirada = marcarItemRetirada;
+  window.alternarDevolverCorrida = alternarDevolverCorrida;
+  window.devolverCorrida = devolverCorrida;
+  window.abrirEntrega = abrirEntrega;
+  window.fecharEntrega = fecharEntrega;
+  window.confirmarEntrega = confirmarEntrega;
+  window.selecionarFotoEntrega = selecionarFotoEntrega;
+  window.verComprovanteRepasse = verComprovanteRepasse;
+  window.fecharComprovanteRepasse = fecharComprovanteRepasse;
+  window.confirmarComprovanteRepasse = confirmarComprovanteRepasse;
+
+})();
+</script>
+
+<script>
+(function () {
+  function enviar() {
+    if (document.hidden || !navigator.geolocation || !window.api || !api.on() || !api.temToken()) return;
+    navigator.geolocation.getCurrentPosition(function (g) {
+      api.ir('/api/entregador/local', { method:'POST', body:{ lat:g.coords.latitude, lng:g.coords.longitude } }).catch(function () {});
+    }, function () {}, { maximumAge:30000, timeout:10000 });
+  }
+  setTimeout(enviar, 3000); setInterval(enviar, 60000);
+  document.addEventListener('visibilitychange', enviar);
+})();
+</script>
+<!-- ===== INÍCIO: Degradê e enfeites ===== -->
+<script src="trem-enfeites.js"></script>
+<!-- ===== FIM: Degradê e enfeites ===== -->
+<script src="trem-abas-recolher.js"></script>
+</body>
+</html>

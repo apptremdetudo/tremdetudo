@@ -5,7 +5,14 @@
    Se API_URL estiver vazio, tudo roda no banco local do navegador.
    ====================================================================== */
 
-const API_URL = 'https://tremdetudo.maxsynksistemas.workers.dev';
+const API_PRODUCAO_URL = 'https://tremdetudo.maxsynksistemas.workers.dev';
+// Permite testar o Worker local sem alterar o destino usado pelos usuários.
+// Só aceita override quando a própria página está em localhost e o destino
+// também é loopback; links compartilhados ou produção continuam na API oficial.
+const API_LOCAL_URL = new URLSearchParams(location.search).get('api') || '';
+const API_URL = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname) &&
+  /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(API_LOCAL_URL)
+  ? API_LOCAL_URL : API_PRODUCAO_URL;
 
 // Tempo de espera por chamada. No celular fraco o Worker pode levar
 // alguns segundos na primeira batida após ficar dormente; a troca por
