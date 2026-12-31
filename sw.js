@@ -2,7 +2,7 @@
    HTML e código (JS/CSS/manifests) SEMPRE vêm da rede; o cache é só rede de
    segurança quando não há internet. Antes havia um timeout de 2,5 s que
    devolvia JS antigo do cache e fazia parecer que o deploy não aconteceu. */
-const CACHE = 'trem-cache-v29';
+const CACHE = 'trem-cache-v30';
 
 const CORE = [
   './index.html', './loja.html', './entregador.html', './gestor.html',
@@ -53,13 +53,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const destino = new URL(event.notification.data && event.notification.data.url || './index.html', self.location.origin);
-  const url = destino.origin === self.location.origin ? destino.href : self.location.origin + '/index.html';
+  // resolve a partir da pasta do app (no GitHub Pages ele não fica na raiz do site)
+  const base = self.registration.scope;
+  const destino = new URL((event.notification.data && event.notification.data.url) || 'index.html', base);
+  const url = destino.href.startsWith(base) ? destino.href : new URL('index.html', base).href;
   event.waitUntil((async () => {
     const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const aba of abas) {
-      if (new URL(aba.url).origin === self.location.origin) { await aba.navigate(url); return aba.focus(); }
-    }
+    // só reaproveita a janela que já está na mesma tela (não troca a tela do cliente pela do entregador)
+    const aba = abas.find((a) => new URL(a.url).pathname === new URL(url).pathname);
+    if (aba) { try { return await aba.focus(); } catch (_) {} }
     return self.clients.openWindow(url);
   })());
 });
