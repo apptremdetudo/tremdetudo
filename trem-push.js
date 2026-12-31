@@ -12,6 +12,10 @@
     (location.pathname || '').toLowerCase().endsWith('entregador.html') ? 'entregador' :
     (location.pathname || '').toLowerCase().endsWith('gestor.html') ? 'gestor' : 'cliente';
   var eventos = ['mensagens', 'pedidos', 'promocoes', 'reengajamento'];
+  /* desligado por perfil: a inscrição do aparelho é a mesma nos 4 apps */
+  var CHAVE_OFF = 'tt-push-off-' + papel;
+  function desligado() { try { return localStorage.getItem(CHAVE_OFF) === '1'; } catch (_) { return false; } }
+  function marcarDesligado(v) { try { v ? localStorage.setItem(CHAVE_OFF, '1') : localStorage.removeItem(CHAVE_OFF); } catch (_) {} }
   var timerCarrinho = null, ultimoToken = false, reativando = false;
 
   function limite(p, ms, msg) {
@@ -76,6 +80,7 @@
         sub = await limite(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(pub.chave_publica) }), 15000, 'O navegador não concluiu a inscrição Push. Confira as permissões do site.');
       }
       await salvar(sub);
+      marcarDesligado(false);
       toast('Avisos ativados neste aparelho.');
       return true;
     } catch (e) {
@@ -91,10 +96,10 @@
   async function gerenciar() {
     try {
       var sub = await inscricao();
-      if (!sub) { toast('Os avisos ainda não estão ativos neste aparelho.'); return; }
+      if (!sub || desligado()) { toast('Os avisos ainda não estão ativos neste aparelho.'); return; }
       if (!confirm('Os avisos estão ativos neste aparelho. Deseja desativar?')) return;
       try { if (window.api && api.pushRemover) await api.pushRemover(sub.endpoint); } catch (_) {}
-      await sub.unsubscribe();
+      marcarDesligado(true); /* sem unsubscribe: isso desligaria os outros apps */
       toast('Avisos desativados neste aparelho.');
     } catch (e) { toast(e.message || 'Não foi possível alterar as notificações.'); }
     pintar();
@@ -108,7 +113,7 @@
     reativando = true;
     try {
       if (!window.api || !api.on() || !suportado() || !temToken()) return;
-      if (Notification.permission !== 'granted') return;
+      if (Notification.permission !== 'granted' || desligado()) return;
       var reg = await limite(regAtual(), 14000, 'Serviço de notificações não respondeu.');
       var sub = await limite(reg.pushManager.getSubscription(), 7000, 'Sem resposta ao consultar a inscrição.');
       sub = await conferirChave(sub);
@@ -146,6 +151,7 @@
       return;
     }
     inscricao().then(function (sub) {
+      if (desligado()) sub = null;
       lista.forEach(function (slot) {
         if (sub && slot.classList.contains('tt-push-painel')) { slot.innerHTML = ''; return; } /* já ativo: some do painel */
         slot.innerHTML = sub
