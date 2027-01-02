@@ -121,7 +121,7 @@
   }
   function desenharSino() {
     var c = caixaSino();
-    var itens = t5Msgs.slice(0, 7);
+    var itens = t5Msgs.slice(0, 5);
     c.innerHTML =
       '<div class="t5-sino-head"><b>Mensagens e avisos</b><button type="button" class="btn btn-ghost btn-xs" id="t5-sino-x">Fechar</button></div>' +
       '<div class="t5-sino-lista">' +
@@ -182,7 +182,7 @@
   function abrirSino() {
     caixaSino(); t5Aberto = true; desenharSino(); posicionarSino();
     caixaSino().classList.remove('hidden');
-    t5Msgs.slice(0, 7).forEach(function (n) { marcarLida(n.id); });
+    t5Msgs.slice(0, 5).forEach(function (n) { marcarLida(n.id); });
     var d = $('tt-messages-dot'); if (d) d.classList.add('hidden');
   }
   function fecharSino() {
@@ -195,7 +195,10 @@
     abrirSino();
     if (!logado()) { desenharSino(); return; }
     api.ir('/api/notificacoes').then(function (d) {
-      t5Msgs = (d && d.notificacoes) || [];
+      var l = (d && d.notificacoes) || [];
+      return window.TremPush && TremPush.juntar ? TremPush.juntar(l) : l;
+    }).then(function (l) {
+      t5Msgs = l;
       if (t5Aberto) desenharSino();
     }).catch(function () {
       try {

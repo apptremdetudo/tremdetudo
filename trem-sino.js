@@ -68,8 +68,8 @@
   }
   function conferir() {
     if (!logado()) { itens = []; conhecidos = null; pintarPonto(); return Promise.resolve(); }
-    return buscar().then(function (lista) {
-      var novos = conhecidos ? lista.filter(function (n) { return conhecidos.indexOf(n.id) < 0 && nova(n); }) : [];
+    return buscar().then(function (l) { return window.TremPush && TremPush.juntar ? TremPush.juntar(l) : l.slice(0, 5); }).then(function (lista) {
+      var novos = conhecidos ? lista.filter(function (n) { return !n._push && conhecidos.indexOf(n.id) < 0 && nova(n); }) : [];
       itens = lista;
       conhecidos = (conhecidos || []).concat(lista.map(function (n) { return n.id; }));
       if (novos.length) {

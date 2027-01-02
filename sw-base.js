@@ -46,8 +46,17 @@ self.addEventListener('push', (event) => {
     if (img) options.image = img;   // imagem grande, como Mercado Livre / Shopee
     /* ===== INÍCIO: avisa as telas abertas ===== */
     const telas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    telas.filter((t) => t.url.startsWith(self.registration.scope)).forEach((t) => t.postMessage({ tipo: 'trem-push', title, body: options.body, url: options.data.url }));
+    telas.filter((t) => t.url.startsWith(self.registration.scope)).forEach((t) => t.postMessage({ tipo: 'trem-push', title, body: options.body, image: img, url: options.data.url }));
     /* ===== FIM: avisa as telas abertas ===== */
+    /* guarda as 5 últimas para o sino deste app */
+    try {
+      const caixa = await caches.open('tt-msgs-' + PASTA);
+      const ts = Date.now();
+      await caixa.put(RAIZ + '__msg/' + ts + '-' + Math.random().toString(36).slice(2, 7),
+        new Response(JSON.stringify({ ts, titulo: title, texto: String(d.body || ''), imagem: img })));
+      const chaves = (await caixa.keys()).sort((a, b) => a.url.localeCompare(b.url));
+      await Promise.all(chaves.slice(0, -5).map((k) => caixa.delete(k)));
+    } catch (_) {}
     try { await self.registration.showNotification(title, options); }
     catch (_) { delete options.image; await self.registration.showNotification(title, options); }
   })());
@@ -63,7 +72,7 @@ self.addEventListener('notificationclick', (event) => {
     const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     // só reaproveita a janela que já está na mesma tela (não troca a tela do cliente pela do entregador)
     const aba = abas.find((a) => new URL(a.url).pathname === new URL(url).pathname);
-    if (aba) { try { return await aba.focus(); } catch (_) {} }
+    if (aba && aba.visibilityState === 'visible') { try { return await aba.focus(); } catch (_) {} }
     return self.clients.openWindow(url);
   })());
 });

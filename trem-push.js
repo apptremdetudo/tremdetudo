@@ -199,6 +199,11 @@
     a.setAttribute('role', 'alert');
     a.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30000;width:min(420px,calc(100% - 20px));display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#fff;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.45);text-decoration:none';
     a.innerHTML = '<img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex:none"><span style="min-width:0"><b style="display:block;font-size:14px">' + esc(d.title || 'Trem de Tudo') + '</b><span style="display:block;font-size:13px;font-weight:400">' + esc(d.body || '') + '</span></span>';
+    if (/^https:/i.test(d.image || '')) {
+      var foto = document.createElement('img'); foto.src = d.image; foto.alt = '';
+      foto.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;margin-left:auto';
+      a.appendChild(foto);
+    }
     document.body.appendChild(a);
     setTimeout(function () { a.remove(); }, 8000);
     apitoTrem();
@@ -241,7 +246,39 @@
     }, 900);
   }
 
+  /* ---------- sino: últimas 5 (servidor + push recebidos neste aparelho) ---------- */
+  var PASTA_APP = { cliente: 'cliente', comerciante: 'loja', entregador: 'entregador', gestor: 'gestor' }[papel];
+  function hora(s) { var t = Date.parse(String(s || '').replace(' ', 'T') + 'Z'); return isNaN(t) ? 0 : t; }
+  function igual(a, b) {
+    var x = String(a.texto || '').trim(), y = String(b.texto || '').trim();
+    if (x && x.slice(0, 200) === y.slice(0, 200)) return true;
+    return !!(a.imagem && b.imagem && String(b.imagem).endsWith(String(a.imagem)));
+  }
+  async function guardadas() {
+    try {
+      var caixa = await caches.open('tt-msgs-' + PASTA_APP), chaves = await caixa.keys();
+      return await Promise.all(chaves.map(async function (k) { return (await caixa.match(k)).json(); }));
+    } catch (_) { return []; }
+  }
+  async function juntar(servidor) {
+    var lista = (servidor || []).slice();
+    (await guardadas()).forEach(function (m) {
+      var ja = lista.filter(function (n) { var t = hora(n.criado_em || n.quando); return (!t || Math.abs(t - m.ts) < 600000) && igual(n, m); })[0];
+      if (ja) { if (!ja.imagem && m.imagem) ja.imagem = m.imagem; return; }
+      var quando = new Date(m.ts).toISOString().slice(0, 19).replace('T', ' ');
+      lista.push({ id: -m.ts, titulo: m.titulo, texto: m.texto, imagem: m.imagem, criado_em: quando, quando: quando, _push: true, _ts: m.ts });
+    });
+    return lista.sort(function (a, b) {
+      return ((b.conversa ? 1 : 0) - (a.conversa ? 1 : 0)) || ((b._ts || hora(b.criado_em || b.quando)) - (a._ts || hora(a.criado_em || a.quando)));
+    }).slice(0, 5);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+    var ponto = document.getElementById('tt-messages-dot');
+    if (ponto && ev.data && ev.data.tipo === 'trem-push') ponto.classList.remove('hidden');
+  });
+
   window.TremPush = {
+    juntar: juntar,
     ativar: ativar, gerenciar: gerenciar, reativar: reativar, pintar: pintar, atualizar: pintar,
     apitoTrem: apitoTrem, acompanharCarrinho: acompanharCarrinho,
     testar: function () { return api.pushTeste(); }
