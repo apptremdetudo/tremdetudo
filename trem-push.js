@@ -277,6 +277,52 @@
     if (ponto && ev.data && ev.data.tipo === 'trem-push') ponto.classList.remove('hidden');
   });
 
+  /* ---------- mensagem aberta na tela (toque no push ou no sino) ---------- */
+  function abrirMensagem(m) {
+    var velho = document.getElementById('tt-msg'); if (velho) velho.remove();
+    var o = document.createElement('div'); o.id = 'tt-msg'; o.setAttribute('role', 'dialog');
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:18px';
+    var src = String(m.imagem || '');
+    if (src && !/^(https?:|data:|blob:)/i.test(src)) src = (window.api && api.URL ? api.URL() : '') + (src.charAt(0) === '/' ? '' : '/') + src;
+    o.innerHTML = '<div style="width:100%;max-width:420px;max-height:90vh;overflow:auto;border-radius:20px;padding:18px;background:var(--bg,#fff);color:var(--ink,#111)">' +
+      (src ? '<img src="' + esc(src) + '" alt="" style="width:100%;max-height:50vh;object-fit:contain;border-radius:12px">' : '') +
+      '<h2 style="margin:12px 0 6px;font-size:18px">' + esc(m.titulo || 'Aviso') + '</h2>' +
+      '<p style="margin:0 0 14px;white-space:pre-wrap">' + esc(m.texto || '') + '</p>' +
+      '<button type="button" class="btn btn-primary btn-block">Fechar</button></div>';
+    o.addEventListener('click', function (ev) { ev.stopPropagation(); if (ev.target === o || ev.target.tagName === 'BUTTON') o.remove(); });
+    document.body.appendChild(o);
+  }
+  /* clique em qualquer mensagem de qualquer sino (conversas seguem como antes) */
+  window.addEventListener('click', function (ev) {
+    var el = ev.target.closest && ev.target.closest('.t5-msg, .ttv4-msg, #tt-sino-lista .m[data-id]');
+    if (!el || ev.target.closest('[data-loja]') || /^(c\d|msg)/.test(el.getAttribute('data-id') || '')) return;
+    var t = el.querySelector('b'), x = el.querySelector('.t, span:not(.th)'), img = el.querySelector('img');
+    var id = el.getAttribute('data-id');
+    try { /* marca como lida */
+      var chave = papel === 'cliente' ? '' : 'tt:sino-lidas-' + PASTA_APP;
+      if (chave) { var l = JSON.parse(localStorage.getItem(chave) || '[]'); l.push(id); localStorage.setItem(chave, JSON.stringify(l.slice(-100))); }
+    } catch (_) {}
+    el.classList.remove('nova');
+    ev.stopPropagation(); /* evita abrir um segundo modal por baixo */
+    var lista = el.closest('#t5-sino, #ttv4-sino, #tt-sino-lista');
+    if (lista && lista.id !== 'tt-sino-lista') lista.classList.add('hidden');
+    if (lista && lista.id === 't5-sino' && window.closeMessagesApp) window.closeMessagesApp();
+    abrirMensagem({ titulo: t && t.textContent, texto: x && x.textContent, imagem: img && img.getAttribute('src') });
+  }, true);
+  async function abrirPorPush(ts) {
+    var m = (await guardadas()).filter(function (g) { return String(g.ts) === String(ts); })[0];
+    if (m) abrirMensagem(m);
+  }
+  var pedido = new URLSearchParams(location.search).get('aviso');
+  if (pedido) {
+    var limpa = new URL(location.href); limpa.searchParams.delete('aviso');
+    history.replaceState(history.state, '', limpa.pathname + limpa.search + limpa.hash);
+    abrirPorPush(pedido);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+    if (ev.data && ev.data.tipo === 'trem-abrir') abrirPorPush(ev.data.ts);
+  });
+
   window.TremPush = {
     juntar: juntar,
     ativar: ativar, gerenciar: gerenciar, reativar: reativar, pintar: pintar, atualizar: pintar,

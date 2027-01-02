@@ -1,2 +1,2 @@
-/* v31 */
-importScripts('../sw-base.js?v=31');
+/* v32 */
+importScripts('../sw-base.js?v=32');

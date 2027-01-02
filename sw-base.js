@@ -33,6 +33,7 @@ self.addEventListener('push', (event) => {
     try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
     const img = urlAbsoluta(d.image || d.imagem);
     const title = String(d.title || 'Trem de Tudo').slice(0, 100);
+    const ts = Date.now(); /* identifica a mensagem no sino e no toque */
     const options = {
       body: String(d.body || 'Há novidades no seu bairro.').slice(0, 240),
       icon: RAIZ + 'icon-192.png', badge: RAIZ + 'icon-192.png',
@@ -41,7 +42,7 @@ self.addEventListener('push', (event) => {
       vibrate: [120, 60, 120],
       requireInteraction: d.requireInteraction === true,
       tag: String(d.tag || 'trem-' + Date.now()).slice(0, 100),
-      renotify: true, data: { url: String(d.url || './index.html'), image: img }
+      renotify: true, data: { url: String(d.url || './index.html'), image: img, ts }
     };
     if (img) options.image = img;   // imagem grande, como Mercado Livre / Shopee
     /* ===== INÍCIO: avisa as telas abertas ===== */
@@ -51,7 +52,6 @@ self.addEventListener('push', (event) => {
     /* guarda as 5 últimas para o sino deste app */
     try {
       const caixa = await caches.open('tt-msgs-' + PASTA);
-      const ts = Date.now();
       await caixa.put(RAIZ + '__msg/' + ts + '-' + Math.random().toString(36).slice(2, 7),
         new Response(JSON.stringify({ ts, titulo: title, texto: String(d.body || ''), imagem: img })));
       const chaves = (await caixa.keys()).sort((a, b) => a.url.localeCompare(b.url));
@@ -67,12 +67,16 @@ self.addEventListener('notificationclick', (event) => {
   // resolve a partir da pasta do app (no GitHub Pages ele não fica na raiz do site)
   const d = new URL((event.notification.data && event.notification.data.url) || MINHA, RAIZ);
   const arquivo = d.pathname.split('/').pop() || MINHA;
-  const url = new URL((PAGINAS[arquivo] ? PAGINAS[arquivo] + '/' : '') + arquivo + d.search + d.hash, RAIZ).href;
+  const destino = new URL((PAGINAS[arquivo] ? PAGINAS[arquivo] + '/' : '') + arquivo + d.search + d.hash, RAIZ);
+  const ts = event.notification.data && event.notification.data.ts;
+  const pagina = destino.pathname;
+  if (ts) destino.searchParams.set('aviso', ts); /* abre a mensagem na tela */
+  const url = destino.href;
   event.waitUntil((async () => {
     const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     // só reaproveita a janela que já está na mesma tela (não troca a tela do cliente pela do entregador)
-    const aba = abas.find((a) => new URL(a.url).pathname === new URL(url).pathname);
-    if (aba && aba.visibilityState === 'visible') { try { return await aba.focus(); } catch (_) {} }
+    const aba = abas.find((a) => new URL(a.url).pathname === pagina);
+    if (aba && aba.visibilityState === 'visible') { try { await aba.focus(); aba.postMessage({ tipo: 'trem-abrir', ts }); return; } catch (_) {} }
     return self.clients.openWindow(url);
   })());
 });
